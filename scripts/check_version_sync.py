@@ -2,13 +2,13 @@
 # SPDX-FileCopyrightText: Orinasa Njarasoa
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fail if the Android and web version strings have drifted apart,
-or if the current version has no release notes."""
+or if the current stable version has no release notes (a beta needs none)."""
 import json
 import os
 import re
 import sys
 
-from release_notes import CHANGELOG_PATH, notes_for
+from release_notes import BETA, CHANGELOG_PATH, notes_for
 
 GRADLE_PATH = "app/build.gradle.kts"
 PACKAGE_JSON_PATH = "web/package.json"
@@ -86,6 +86,11 @@ def main():
         for path, version in mismatched.items():
             print(f"  {path} = {version!r}")
         sys.exit(1)
+
+    if BETA.match(android_version):
+        # CHANGELOG.md lists only stable versions, and F-Droid never builds a beta
+        print(f"All version strings match: {android_version} (a beta needs no release notes)")
+        return
 
     missing = missing_release_notes(android_version, get_android_version_code())
     if missing:

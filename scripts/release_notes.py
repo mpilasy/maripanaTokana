@@ -3,12 +3,26 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Print the CHANGELOG.md notes for a version. Fail if the version has no notes.
 
-Usage: release_notes.py VERSION   (for example 1.5.31 or v1.5.31)
+A beta (YYYY.MM.DD.NN-betaMM) has no CHANGELOG.md entry: CHANGELOG.md lists only stable
+versions, and each entry has the changes since the stable version before it. For a beta,
+this prints a fixed note.
+
+Usage: release_notes.py VERSION   (for example 2026.12.04.03 or v2026.12.04.03)
 """
 import re
 import sys
 
 CHANGELOG_PATH = "CHANGELOG.md"
+BETA = re.compile(r"^(.+)-beta\d{2}$")
+
+
+def beta_notes(version):
+    """The fixed note for a beta, or None when the version is not a beta."""
+    m = BETA.match(version)
+    if not m:
+        return None
+    return (f"Beta of {m.group(1)}, for testing. It is not a stable version.\n\n"
+            f"CHANGELOG.md lists the changes when {m.group(1)} is released.")
 
 
 def notes_for(version, changelog):
@@ -28,8 +42,10 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip())
     version = sys.argv[1].removeprefix("v")
-    with open(CHANGELOG_PATH) as f:
-        notes = notes_for(version, f.read())
+    notes = beta_notes(version)
+    if notes is None:
+        with open(CHANGELOG_PATH) as f:
+            notes = notes_for(version, f.read())
     if notes is None:
         sys.exit(f"{CHANGELOG_PATH} has no notes for {version}: add a '## [{version}]' section")
     print(notes)

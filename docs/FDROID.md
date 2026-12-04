@@ -455,6 +455,8 @@ Version names (after 1.7.20261125175637): `YYYY.MM.DD.NN`, the UTC date and then
 
 Betas: F-Droid builds only stable versions. The fdroiddata metadata has `UpdateCheckMode: Tags ^v[0-9.]+$` (MR !60478), so the update check skips the `-betaMM` tags. Without the pattern, the check would pick a beta, because it has the highest versionCode. For a `-beta` tag, the release workflow makes a GitHub pre-release that is not the latest release, so Obtainium and the GitHub "Latest" link stay on the stable version. The workflow and `scripts/release_fdroid.sh` do not change the F-Droid metadata for a beta.
 
+A beta has no `CHANGELOG.md` entry and no fastlane changelog files: `CHANGELOG.md` lists only stable versions, and each entry has all the changes since the stable version before it, also the changes that betas had first. The GitHub pre-release of a beta gets a fixed note from `scripts/release_notes.py`, and `scripts/check_version_sync.py` asks for no notes for a beta. A beta goes to the phone, the TVs and the web only when the maintainer asks for it.
+
 Do not edit the build entry in `metadata/orinasa.njarasoa.maripanatokana.yml` by hand. The release workflow updates it.
 
 `scripts/release_fdroid.sh` can do steps 2, 3, 5 and 6:

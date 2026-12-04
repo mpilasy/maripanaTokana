@@ -8,6 +8,9 @@ The Android app and the web app share one version number as of 1.2.1; before tha
 only Android was versioned. Releases with no change that users can see (build and
 CI retriggers, such as 1.0.1, 1.0.8, 1.0.9, 1.0.19 to 1.0.35 and the
 `v1.0.18-*` tags) are not listed. There is no 1.4.2 tag: that version was withdrawn.
+After 1.7.20261125175637, versions are named YYYY.MM.DD.NN. Only stable versions are
+listed: each entry has all the changes since the stable version before it. Betas
+(YYYY.MM.DD.NN-betaMM) are GitHub pre-releases and are not listed.
 
 ## [Unreleased]
 

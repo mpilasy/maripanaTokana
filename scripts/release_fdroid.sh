@@ -38,12 +38,15 @@ sed -i -E "s/<span class=\"version\">v[^<]+<\/span>/<span class=\"version\">v${N
 
 (cd web && npm install --package-lock-only)
 
-# 2. Write the F-Droid changelog files (the same text in all 8 locales)
-LOCALES=("ar" "en-US" "es" "fr" "hi" "mg" "ne" "zh-CN")
-for loc in "${LOCALES[@]}"; do
-    printf 'Version %s\nSee changelog at https://github.com/mpilasy/maripanaTokana/blob/main/CHANGELOG.md\n' "${NEW_VERSION}" \
-        > "fastlane/metadata/android/${loc}/changelogs/${NEW_CODE}.txt"
-done
+# 2. Write the F-Droid changelog files (the same text in all 8 locales).
+# Not for a beta: F-Droid never builds it, and CHANGELOG.md lists only stable versions.
+if [[ $NEW_VERSION != *-beta* ]]; then
+    LOCALES=("ar" "en-US" "es" "fr" "hi" "mg" "ne" "zh-CN")
+    for loc in "${LOCALES[@]}"; do
+        printf 'Version %s\nSee changelog at https://github.com/mpilasy/maripanaTokana/blob/main/CHANGELOG.md\n' "${NEW_VERSION}" \
+            > "fastlane/metadata/android/${loc}/changelogs/${NEW_CODE}.txt"
+    done
+fi
 
 # 3. Verify version sync and release notes
 python3 scripts/check_version_sync.py
