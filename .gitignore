@@ -53,3 +53,6 @@ web/agents.md
 
 # Household device addresses for the deploy scripts
 scripts/*.local
+
+# Python bytecode
+__pycache__/
