@@ -4,22 +4,25 @@
 set -euo pipefail
 
 # Automated F-Droid Release Script for maripànaTokana
-# Usage: ./scripts/release_fdroid.sh [VERSION_NAME] [VERSION_CODE]
-# Example: ./scripts/release_fdroid.sh 1.6.20261027143005 114
-# Without arguments, the version is MAJOR.MINOR.YYYYMMDDHHMMSS (now, in UTC).
+# Usage: ./scripts/release_fdroid.sh VERSION_NAME [VERSION_CODE]
+# Get VERSION_NAME first with scripts/next-version.sh (stable) or scripts/next-version.sh beta,
+# and write its CHANGELOG.md entry. VERSION_CODE is the current versionCode + 1 when not given.
+# Example: V=$(scripts/next-version.sh); (write the CHANGELOG entry); ./scripts/release_fdroid.sh "$V"
 
-if [ $# -lt 2 ]; then
-    CURRENT_VERSION=$(grep -E 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-    CURRENT_CODE=$(grep -E 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
-
-    NEW_CODE=$((CURRENT_CODE + 1))
-
-    MAJOR=$(echo "$CURRENT_VERSION" | cut -d. -f1)
-    MINOR=$(echo "$CURRENT_VERSION" | cut -d. -f2)
-    NEW_VERSION="${MAJOR}.${MINOR}.$(date -u +%Y%m%d%H%M%S)"
-else
-    NEW_VERSION="$1"
+if [ $# -lt 1 ]; then
+    echo "Usage: $0 VERSION_NAME [VERSION_CODE]; get the version with scripts/next-version.sh" >&2
+    exit 2
+fi
+NEW_VERSION="$1"
+if [[ ! $NEW_VERSION =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]{2}(-beta[0-9]{2})?$ ]]; then
+    echo "Error: ${NEW_VERSION} is not YYYY.MM.DD.NN or YYYY.MM.DD.NN-betaMM" >&2
+    exit 1
+fi
+if [ $# -ge 2 ]; then
     NEW_CODE="$2"
+else
+    CURRENT_CODE=$(grep -E 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+    NEW_CODE=$((CURRENT_CODE + 1))
 fi
 
 echo "=========================================="
@@ -57,20 +60,24 @@ echo "Bump commit: ${BUMP_COMMIT}"
 echo "3. Tagging v${NEW_VERSION}..."
 git tag -a "v${NEW_VERSION}" "${BUMP_COMMIT}" -m "Release v${NEW_VERSION}"
 
-# 6. Update F-Droid metadata YAML
-echo "4. Updating F-Droid metadata YAML..."
-python3 scripts/update_metadata.py "${NEW_VERSION}" "${NEW_CODE}" "${BUMP_COMMIT}" metadata/orinasa.njarasoa.maripanatokana.yml
+# 6 and 7. Update the F-Droid metadata YAML and commit it with [skip ci].
+# Not for a beta: F-Droid builds only stable versions (its tag pattern skips -betaMM).
+if [[ $NEW_VERSION == *-beta* ]]; then
+    echo "4. Beta: the F-Droid metadata stays as it is."
+else
+    echo "4. Updating F-Droid metadata YAML..."
+    python3 scripts/update_metadata.py "${NEW_VERSION}" "${NEW_CODE}" "${BUMP_COMMIT}" metadata/orinasa.njarasoa.maripanatokana.yml
 
-# Verify Binaries trailing space
-grep -P '^Binaries: $' metadata/orinasa.njarasoa.maripanatokana.yml >/dev/null || {
-    echo "Error: Binaries line in metadata YAML is missing trailing space!" >&2
-    exit 1
-}
+    # Verify Binaries trailing space
+    grep -P '^Binaries: $' metadata/orinasa.njarasoa.maripanatokana.yml >/dev/null || {
+        echo "Error: Binaries line in metadata YAML is missing trailing space!" >&2
+        exit 1
+    }
 
-# 7. Commit metadata update with [skip ci]
-echo "5. Committing metadata update..."
-git add metadata/orinasa.njarasoa.maripanatokana.yml
-git commit -m "chore(fdroid): update metadata for v${NEW_VERSION} [skip ci]"
+    echo "5. Committing metadata update..."
+    git add metadata/orinasa.njarasoa.maripanatokana.yml
+    git commit -m "chore(fdroid): update metadata for v${NEW_VERSION} [skip ci]"
+fi
 
 # 8. Push main and tag
 echo "6. Pushing main and tag v${NEW_VERSION} to origin..."

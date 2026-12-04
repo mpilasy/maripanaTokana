@@ -451,18 +451,21 @@ Releases are usually made by hand:
 5. Run `python3 scripts/check_version_sync.py`. It fails when the version strings differ, or when the current version has no `CHANGELOG.md` entry or no changelog file in one of the 8 locales.
 6. Commit as `chore(release): vX.Y.Z`, push `main`, then create and push the tag `vX.Y.Z`.
 
-Version names (after 1.6.0): `MAJOR.MINOR.YYYYMMDDHHMMSS`, with the release time in UTC as the third number, for example `1.6.20261027143005`. Each release gets a new, higher version, also two releases on the same day. UTC has no clock changes, so the order is always correct. The version stays valid semver. `versionCode` still adds 1 for each release.
+Version names (after 1.7.20261125175637): `YYYY.MM.DD.NN`, the UTC date and then the day's next stable number from 01, with two digits, for example `2026.12.04.03`. A beta is a pre-release of the next stable number: `YYYY.MM.DD.NN-betaMM`, for example `2026.12.04.04-beta00` and `-beta01`, and the stable release after them is `2026.12.04.04`. The tag is `v` + the version name. `versionCode` still adds 1 for each release, betas included. `scripts/next-version.sh` prints the next version (`scripts/next-version.sh beta` for a beta); it counts the numbers in the tags and in the `CHANGELOG.md` headings, so a number is never used twice. Fijerena uses the same rule. (From 1.6.0 to 1.7.20261125175637, the names were `MAJOR.MINOR.YYYYMMDDHHMMSS`.)
 
-Do not edit `metadata/orinasa.njarasoa.maripanatokana.yml` by hand. The release workflow updates it.
+Betas: F-Droid builds only stable versions. The fdroiddata metadata has `UpdateCheckMode: Tags ^v[0-9.]+$` (MR !60478), so the update check skips the `-betaMM` tags. Without the pattern, the check would pick a beta, because it has the highest versionCode. For a `-beta` tag, the release workflow makes a GitHub pre-release that is not the latest release, so Obtainium and the GitHub "Latest" link stay on the stable version. The workflow and `scripts/release_fdroid.sh` do not change the F-Droid metadata for a beta.
+
+Do not edit the build entry in `metadata/orinasa.njarasoa.maripanatokana.yml` by hand. The release workflow updates it.
 
 `scripts/release_fdroid.sh` can do steps 2, 3, 5 and 6:
 ```bash
-./scripts/release_fdroid.sh [VERSION_NAME] [VERSION_CODE]
-# Example: ./scripts/release_fdroid.sh 1.6.20261027143005 114
-# Without arguments, the version is MAJOR.MINOR.YYYYMMDDHHMMSS (now, in UTC). The version code adds 1.
+V=$(scripts/next-version.sh)        # or: scripts/next-version.sh beta
+# Write the CHANGELOG.md entry for $V, then:
+./scripts/release_fdroid.sh "$V" [VERSION_CODE]
+# Without VERSION_CODE, the version code adds 1.
 ```
 
-Write the `CHANGELOG.md` entry first. The script stops if the `CHANGELOG.md` entry is missing.
+Get the version and write the `CHANGELOG.md` entry first. The script stops if the version is not `YYYY.MM.DD.NN` or `YYYY.MM.DD.NN-betaMM`, or if the `CHANGELOG.md` entry is missing.
 
 The script performs these steps:
 1. Updates the version in `app/build.gradle.kts`, `web/package.json` and `web/src/lib/components/Footer.svelte`.
@@ -471,15 +474,15 @@ The script performs these steps:
 4. Validates the version sync and the release notes with `python3 scripts/check_version_sync.py`.
 5. Commits all pending changes as `chore(release): vX.Y.Z`.
 6. Creates the tag `vX.Y.Z` on the bump commit.
-7. Updates the F-Droid metadata with `python3 scripts/update_metadata.py` and checks the `Binaries: ` line.
-8. Commits the metadata with `[skip ci]`.
+7. Updates the F-Droid metadata with `python3 scripts/update_metadata.py` and checks the `Binaries: ` line (not for a beta).
+8. Commits the metadata with `[skip ci]` (not for a beta).
 9. Pushes `main` and the tag.
 
 The tag push starts `.github/workflows/fdroid-build.yml`. The workflow takes about 10 minutes. It has four jobs:
 1. `build`: checks the release notes first and stops when `CHANGELOG.md` has no entry for the tag (`scripts/release_notes.py`). Then builds the F-Droid and standard flavors (`assembleFdroidRelease assembleStandardRelease`). The Gradle files come from the cache that `ci.yml` saves on `main` (`setup-java` with `cache: 'gradle'`).
 2. `fdroid`: at the same time as `build`, does F-Droid's build of the tag (`scripts/fdroid_check.sh --build-only`).
 3. `scan`: after `build`, scans both APKs on VirusTotal, at the same time as `fdroid`.
-4. `release`: after the other three, compares our F-Droid APK with F-Droid's build (`scripts/fdroid_compare.py`). Then runs `scripts/update_metadata.py` again on the latest `main` (not on the tag), validates the `Binaries: ` line, and pushes a `chore(fdroid): update metadata for vX.Y.Z [skip ci]` commit to `main` if the file changed. When `main` already has a newer `CurrentVersionCode` (tags pushed close together), the metadata does not change and the release continues. A failed push is tried again on the new `main`, up to three times. Pull this commit before the next change. Last, creates a GitHub release with the `CHANGELOG.md` entry as its notes and two APKs: `maripanaTokana-vX.Y.Z.apk` (F-Droid flavor) and `maripanaTokana-standard-vX.Y.Z.apk` (standard flavor).
+4. `release`: after the other three, compares our F-Droid APK with F-Droid's build (`scripts/fdroid_compare.py`). Then runs `scripts/update_metadata.py` again on the latest `main` (not on the tag), validates the `Binaries: ` line, and pushes a `chore(fdroid): update metadata for vX.Y.Z [skip ci]` commit to `main` if the file changed. When `main` already has a newer `CurrentVersionCode` (tags pushed close together), the metadata does not change and the release continues. A failed push is tried again on the new `main`, up to three times. Pull this commit before the next change. Last, creates a GitHub release with the `CHANGELOG.md` entry as its notes and two APKs: `maripanaTokana-vX.Y.Z.apk` (F-Droid flavor) and `maripanaTokana-standard-vX.Y.Z.apk` (standard flavor). For a `-beta` tag, it skips the metadata update, and the GitHub release is a pre-release that is not the latest release.
 
 A manual run (`workflow_dispatch`) does the same jobs on `main`, but does not update the metadata or make a release.
 
