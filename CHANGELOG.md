@@ -14,6 +14,12 @@ listed: each entry has all the changes since the stable version before it. Betas
 
 ## [Unreleased]
 
+## [2026.12.04.01] - 2026-12-04
+
+- New version names: the date of the release and a number for that day, for example 2026.12.04.01. Updates work as before.
+- Test versions (betas) will come out on GitHub only, marked as pre-releases. F-Droid, and Obtainium with its default settings, keep giving you only the stable versions.
+- Technical: KSP 2.3.15 (Android); SvelteKit 3.4.1, adapter-node 6.0.6, Svelte 5.60.2 and Vite 8.4.1 (web).
+
 ## [1.7.20261125175637] - 2026-11-25
 
 - F-Droid: the app page has a Changelog link.

@@ -1,0 +1,2 @@
+Version 2026.12.04.01
+See changelog at https://github.com/mpilasy/maripanaTokana/blob/main/CHANGELOG.md
