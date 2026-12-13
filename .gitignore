@@ -48,7 +48,6 @@ web/**/tsconfig.tsbuildinfo
 /GEMINI.md
 /.cursorrules
 /.github/copilot-instructions.md
-web/agents.md
 /docs/plans/
 
 # Household device addresses for the deploy scripts

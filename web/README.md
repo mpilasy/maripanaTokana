@@ -132,7 +132,6 @@ web/
 │   ├── service-worker/       # Service worker and its tsconfig
 │   └── app.html
 ├── static/                   # PWA manifest, icons, background, fonts
-├── docs/                     # DESIGN.md and TESTING.md
 ├── vite.config.ts            # SvelteKit (adapter-node, CSP), Vite and Vitest config
 └── package.json
 ```
@@ -188,8 +187,8 @@ Pairings 16 to 20 use `font-feature-settings: "tnum"` (tabular numbers) for the 
 
 ## Documentation
 
-- [docs/DESIGN.md](docs/DESIGN.md): the design of the web app.
-- [docs/TESTING.md](docs/TESTING.md): how to test the web app.
+- [docs/DESIGN.md](../docs/DESIGN.md): the design of the Android and web apps.
+- [docs/TESTING.md](../docs/TESTING.md): how to test the Android and web apps.
 
 ## License
 

@@ -1,539 +1,173 @@
-# F-Droid Deployment Guide for maripànaTokana
+# F-Droid and Releases
 
-## Overview
+maripànaTokana is on F-Droid as [`orinasa.njarasoa.maripanatokana`](https://f-droid.org/packages/orinasa.njarasoa.maripanatokana/). This document gives the build rules that F-Droid needs, the metadata, and the release process.
 
-This document describes how maripànaTokana is configured for F-Droid deployment, including the build process, flavors, and maintenance requirements. The app is currently listed on F-Droid as [`orinasa.njarasoa.maripanatokana`](https://f-droid.org/packages/orinasa.njarasoa.maripanatokana/).
+## Build Rules
 
-A hosted instance of the Web (PWA) version, kept in feature parity with the Android app, is available at [maripana.njarasoa.org](https://maripana.njarasoa.org) — no install needed.
+F-Droid's build server has OpenJDK 21 and does not let a build download a JDK or a Gradle plugin that it does not trust. Keep these settings. The error that each one prevents is in brackets.
 
-## Gradle/JDK Configuration for F-Droid CI
+| File | Rule |
+|---|---|
+| `app/build.gradle.kts` | Keep `kotlin { jvmToolchain(21) }` ("Cannot find a Java installation matching: {languageVersion=21, vendor=JetBrains}"). |
+| `app/build.gradle.kts` | Do not add `id("org.jetbrains.kotlin.android")`. AGP 9 and the Compose plugin already register the `kotlin` extension ("Cannot add extension with name 'kotlin'"). The root `build.gradle.kts` declares it with `apply false`, which is correct. |
+| `app/build.gradle.kts` | Keep `dependenciesInfo { includeInApk = false; includeInBundle = false }`. F-Droid's scanner rejects the "Dependency metadata" signing block (`check apk` fails). `gradle.properties` has the same two settings; keep them too. |
+| `settings.gradle.kts` | No `plugins {}` block, and no foojay or other toolchain download plugin. `fdroid-suss` blocks it (`check source code` fails). |
+| `gradle.properties` | Keep `org.gradle.java.installations.auto-provisioning=disabled`. F-Droid blocks JDK downloads. `org.gradle.parallel` and `org.gradle.caching` are on; they do not change the APK. |
+| `gradle/gradle-daemon-jvm.properties` | Only `toolchainVersion=21`, with no `toolchainVendor` or `toolchainUrl` line, or Gradle does not start. `./gradlew updateDaemonJvm` can add these lines; remove them. |
+| `app/proguard-rules.pro` | Keep the R8 keep rules for Room and WorkManager (`NoSuchMethodException: WorkDatabase_Impl.<init>` crash at startup), for the location classes of the F-Droid flavor, and for the `@Serializable` classes in `data.remote` (the API responses do not parse). |
 
-F-Droid's build server runs OpenJDK 21. Kotlin 2.x defaults to requesting JetBrains JDK 21 for the compiler daemon. If the build config isn't set up correctly, CI fails. This section documents every setting that matters and why.
+The metadata needs no `prebuild` steps. Do not use `sed` steps in it.
 
-### `app/build.gradle.kts`
+### Reproducible Builds
 
-**`kotlin { jvmToolchain(21) }` — CRITICAL, DO NOT REMOVE**
+F-Droid builds the tag and compares its APK with ours, without the signature. Then it publishes our signed APK. So:
 
-This overrides Kotlin 2.x's default JetBrains JDK vendor requirement with a vendor-agnostic JDK 21 spec. Without it, the build fails with:
+- `COMMIT_TIME` (the commit time of `HEAD` in UTC) and `GIT_HASH` (the short hash of `HEAD`) are the same for each build of a commit. Because the APK holds the hash, a rewritten commit does not give the same APK.
+- `isCrunchPngs = false` in release builds.
+- The versions are fixed in `gradle/libs.versions.toml`.
+- All release APKs use the same key. The metadata has its SHA-256 fingerprint in `AllowedAPKSigningKeys`. The release workflow gets the key from the GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. A local release build is signed only when `keystore.properties` exists or `KEYSTORE_FILE` is set.
 
-> "Cannot find a Java installation matching: {languageVersion=21, vendor=JetBrains}"
+`scripts/test_fdroid_build.sh` checks the build locally: no Google classes, the metadata, the fastlane files, and two builds that are the same.
 
-**Plugins — DO NOT add `id("org.jetbrains.kotlin.android")`**
+### Build Flavors
 
-AGP 9.x + the compose plugin already register the `kotlin` extension. Adding `kotlin.android` explicitly causes:
+The table is in [DESIGN.md](./DESIGN.md#15-build-flavors-android). F-Droid builds the `fdroid` flavor (`./gradlew assembleFdroidRelease`), which has no Play Services. The `standard` flavor is only on the GitHub releases, for Obtainium. The app is not on Google Play.
 
-> "Cannot add extension with name 'kotlin', as there is an extension already registered"
+The location providers differ:
 
-The correct plugins are exactly:
-```kotlin
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp")
-    id("com.google.dagger.hilt.android")
-}
-```
+- `PlayServicesLocationProvider` (standard): the fused provider with balanced power accuracy, 10 s timeout for a fresh fix.
+- `NativeLocationProvider` (fdroid): `LocationManager`. The last location is the newer of the GPS and network fixes, if it is less than 24 hours old. A fresh fix is the first one from the GPS, network or passive provider, with a 30 s timeout. After a timeout, it uses a fix that is less than 24 hours old.
 
-### `settings.gradle.kts`
+## Metadata
 
-**DO NOT add `org.gradle.toolchains.foojay-resolver-convention` or any toolchain download plugin.**
+### `metadata/orinasa.njarasoa.maripanatokana.yml`
 
-F-Droid's security scanner (`fdroid-suss`) flags foojay as a supply-chain risk:
+This is a local copy of the file in `fdroid/fdroiddata`. The two are the same, but the local copy keeps only the build entry of the newest version. It has:
 
-> "Found usual suspect 'org.gradle.toolchains.foojay-resolver' at settings.gradle.kts"
+- The app fields: license, `Weather` category, author, URLs (with `WebSite` and `Changelog`), and the `TetheredNet` anti-feature text in en-US and mg-MG.
+- The build entry: `subdir: app`, gradle flavor `fdroid`.
+- `AutoUpdateMode: Version` and `UpdateCheckMode: Tags ^v[0-9.]+$`. The pattern makes F-Droid skip the beta tags.
+- `Binaries:`, the URL of `maripanaTokana-v%v.apk` (the F-Droid flavor) on the GitHub release.
+- `AllowedAPKSigningKeys`.
 
-The file should have no `plugins {}` block — just `pluginManagement`, `dependencyResolutionManagement`, and project includes.
+Do not edit the build entry by hand: the release workflow updates it.
 
-### `gradle.properties`
-
-**`org.gradle.java.installations.auto-provisioning=disabled` — MUST stay disabled**
-
-F-Droid doesn't allow downloading JDKs during builds. Combined with `jvmToolchain(21)` (vendor-agnostic), the build uses whatever JDK 21 is already on the server.
-
-**`org.gradle.parallel=true` and `org.gradle.caching=true`** make local and CI builds faster. They do not change the APK: the F-Droid check in the release workflow compares the APKs byte for byte.
-
-**`dependenciesInfo { includeInApk = false; includeInBundle = false }` — MUST stay in `app/build.gradle.kts`**
-
-AGP 8+ embeds a "Dependency metadata" block in the APK's signing block by default. F-Droid's `fdroid-suss` scanner rejects any APK containing this block:
-
-> "Found extra signing block 'Dependency metadata'"
-
-Without this block, `check apk` fails even when the build and reproducibility checks pass. `gradle.properties` also has `android.dependenciesInfo.includeInApk=false` and `android.dependenciesInfo.includeInBundle=false`. Keep both, but the `dependenciesInfo` block in `app/build.gradle.kts` is the setting to check first.
-
-### `gradle/gradle-daemon-jvm.properties`
-
-**Must only contain `toolchainVersion=21` — NO `toolchainVendor` or `toolchainUrl` lines.**
-
-This controls the Gradle daemon's JVM. If `toolchainVendor=JETBRAINS` is present, Gradle itself won't start on F-Droid's server. The file is auto-generated by `./gradlew updateDaemonJvm` — if it ever gets vendor lines, remove them.
-
-### F-Droid Metadata (`metadata/orinasa.njarasoa.maripanatokana.yml`)
-
-**No `prebuild` steps should be needed.** If the Gradle config above is correct, the build entry is simple:
-
-```yaml
-Builds:
-  - versionName: X.Y.Z
-    versionCode: N
-    commit: <full commit hash>
-    subdir: app
-    gradle:
-      - fdroid
-```
-
-No inline `Description` field — use fastlane structure instead (reviewer requirement).
-
-**`Binaries:` field — trailing space is mandatory.** The canonical format that `fdroid rewritemeta` enforces is:
+**The `Binaries:` line must end with a space**, with the URL on the next line, indented two spaces:
 
 ```
 Binaries: 
   https://github.com/mpilasy/maripanaTokana/releases/download/v%v/maripanaTokana-v%v.apk
 ```
 
-The line must be `Binaries: ` — colon, **space**, then newline — with the URL indented two spaces on the next line. A missing trailing space causes the `fdroid rewritemeta` GitLab CI job to fail even though all other jobs pass. The GitHub CI validates this before pushing to GitLab (`grep -P '^Binaries: $'`). If that check fires, fix the file and re-run.
+Without the space, the GitLab `fdroid rewritemeta` job fails. The release workflow checks it with `grep -P '^Binaries: $'`.
 
-### `app/proguard-rules.pro`
+The release workflow runs `fdroid rewritemeta` to find real errors, but it does not keep its output. A local `fdroid rewritemeta` changed this file into a form that the GitLab job then rejected (the `Binaries:` line, and the line wrap of the mg-MG text). Only the changes of `scripts/update_metadata.py` go into the file.
 
-**R8 keep rules — CRITICAL for release builds**
+To change a field that is not a build entry, change it here first. Then open a merge request from the fork `mpilasy/fdroiddata` with only that field. A merge request that also changes build entries fails its `checkupdates` job after each new tag. Do not use the old fork branch `add-maripanatokana`.
 
-Release builds use `isMinifyEnabled = true` and `isShrinkResources = true`. `proguard-rules.pro` has three groups of keep rules, and all must stay:
+### Fastlane Files
 
-- **Room and WorkManager.** WorkManager uses Room internally (`WorkDatabase_Impl`), and Room-generated `_Impl` classes are instantiated via reflection. R8 strips their no-arg constructors, causing a `NoSuchMethodException` crash at startup.
-- **Location.** `LocationListener` implementations and the `data.location` package, for `NativeLocationProvider` (F-Droid flavor).
-- **Kotlin Serialization.** All `@Serializable` classes in `data.remote` and their `$$serializer` classes. Without them, R8 removes fields that only the generated serializers use, and the API responses do not parse.
+`fastlane/metadata/android/` has 8 locales: ar, en-US, es, fr, hi, mg, ne and zh-CN. Each has:
 
-The Room and WorkManager rules:
+- `title.txt` (at most 50 characters), `short_description.txt` (at most 80) and `full_description.txt`.
+- `changelogs/{versionCode}.txt` for each stable release (see the release steps).
+- `images/phoneScreenshots/1.png` to `6.png`.
 
-```proguard
-# Room: keep generated _Impl classes (instantiated via reflection)
--keep class * extends androidx.room.RoomDatabase { <init>(); }
--keep class * implements androidx.room.DatabaseConfiguration { *; }
--keep class **_Impl { <init>(); }
+Only en-US has `images/icon.png` (512×512) and `images/tvScreenshots/1.png` to `3.png`, which F-Droid also shows for the other locales. Screenshots reach F-Droid with the next release tag. See [SCREENSHOTS.md](./SCREENSHOTS.md).
 
-# WorkManager: uses Room internally for WorkDatabase
--keep class androidx.work.impl.** { *; }
-```
+## Releases
 
-Without these rules, the app crashes immediately on startup in any minified build.
+### Version Names
 
-### Quick Diagnostic Checklist
+A stable version is `YYYY.MM.DD.NN`: the UTC date, then the day's next number from 01, for example `2026.12.04.03`. A beta is a pre-release of the next stable number: `YYYY.MM.DD.NN-betaMM` from `-beta00`, for example `2026.12.04.04-beta00`, then `2026.12.04.04`. The tag is `v` and the version name. `versionCode` adds 1 for each release, betas included.
 
-If the **GitHub Actions build** or a local build fails, check in order:
+`scripts/next-version.sh` (or `scripts/next-version.sh beta`) prints the next version. It counts the numbers in the tags and in the `CHANGELOG.md` headings, so get the version before you write its `CHANGELOG.md` heading.
 
-1. Is `kotlin { jvmToolchain(21) }` present in `app/build.gradle.kts`? (missing = JetBrains JDK error)
-2. Is `kotlin.android` applied in `app/build.gradle.kts`? (present = extension conflict). The root `build.gradle.kts` declares it with `apply false`, which is correct.
-3. Does `gradle-daemon-jvm.properties` have `toolchainVendor`? (present = Gradle daemon won't start)
-4. Are the R8 keep rules in `proguard-rules.pro`? (missing = crash at startup, or API responses that do not parse)
-5. Does `metadata/*.yml` have `Binaries: ` with trailing space? The workflow checks this with `grep -P '^Binaries: $'`.
+### Steps
 
-These problems show only on F-Droid's GitLab pipeline:
+1. Audit the dependencies: `gradle/libs.versions.toml`, and `npm outdated` and `npm audit` in `web/`. Apply small updates.
+2. Get the version: `V=$(scripts/next-version.sh)`.
+3. For a stable version, add an entry at the top of `CHANGELOG.md`, with all the changes since the previous stable version (betas included). Write it for users who are not technical: what they can see or do, and on which platform (phone, TV, web). Add a short "Technical" list only when needed. Do not change older entries.
+4. Run `./scripts/release_fdroid.sh "$V" [VERSION_CODE]`. Without `VERSION_CODE`, the code adds 1.
 
-1. Is foojay in `settings.gradle.kts`? (present = fdroid-suss blocks it)
-2. Is `auto-provisioning` set to `enabled`? (will try to download JDKs and fail)
-3. Is `dependenciesInfo` missing from `app/build.gradle.kts`? (missing = `check apk` fails)
+The script:
 
-If the **GitLab MR pipeline** fails, check which job failed. The jobs are: check apk, check source code, schema validation, tools check scripts, fdroid rewritemeta, fdroid lint, git redirect, checkupdates and fdroid build.
-
-- **`fdroid build`** — actual Gradle build failure. Look at the job log for Kotlin/Gradle errors. A 404 on the `Binaries` URL means that the GitHub release APK does not exist yet. Wait for the release workflow, then retry the job.
-- **`checkupdates`** — a tag exists that is newer than `CurrentVersion` in the yml. Add the build entry for the newest tag, or let the bot add it and rebase the MR.
-- **`check apk`** — APK has disallowed signing block or Google Play dependency. Check the `dependenciesInfo` block in `app/build.gradle.kts`.
-- **`check source code`** — `fdroid-suss` found a blocked library or plugin in the source, for example foojay.
-- **`fdroid lint`** — metadata YAML syntax error. Validate with a YAML linter.
-- **`fdroid rewritemeta`** — metadata is not in canonical format. Download the job artifact (`tmp/orinasa.njarasoa.maripanatokana.yml`) to see the diff of what `fdroid rewritemeta` would change. The most common cause is the `Binaries:` trailing space (see above).
-- **`schema validation`** — missing required field or wrong field type in the YAML.
-
-**Debugging `fdroid rewritemeta` failures:** The job saves the reformatted file as an artifact in `tmp/`. Download it and diff against the committed file to see exactly what byte-level difference `fdroid rewritemeta` detected. The GitLab API path is:
-```
-GET https://gitlab.com/api/v4/projects/mpilasy%2Ffdroiddata/pipelines/<id>/jobs
-# find the fdroid rewritemeta job id, then:
-GET https://gitlab.com/api/v4/projects/mpilasy%2Ffdroiddata/jobs/<job_id>/artifacts
-# follow the redirect, unzip, read tmp/orinasa.njarasoa.maripanatokana.yml
-```
-
-**Why the GitHub CI runs `fdroid rewritemeta` locally but doesn't trust its output:** The "UPDATE METADATA AND PUSH" step in `fdroid-build.yml` runs `fdroid rewritemeta` before pushing so a hard failure (real schema/lint error) still fails the GitHub job. But its *reformatted* output is discarded — the step snapshots the file before running it and restores the snapshot if `fdroid rewritemeta` changed anything, keeping `scripts/update_metadata.py`'s canonical output instead. This exists because `fdroid rewritemeta`, run locally, was observed (2026-07-02, v1.2.1 release) to non-deterministically rewrite semantically-identical YAML into a form GitLab's own `fdroid rewritemeta` job then rejected: it collapsed the `Binaries: ` trailing-space two-line form into one line, and re-wrapped the `mg-MG` AntiFeatures double-quoted block scalar from plain continuation into `\`-escaped continuation. No `fdroidserver`/`ruamel.yaml` version had changed between the prior successful run and this one, so the local tool's output isn't safe to push as-is — only `update_metadata.py`'s targeted edits are.
-
-### Approaches That Were Tried and Failed
-
-| Approach | Error |
-|---|---|
-| foojay-resolver plugin | `fdroid-suss` blocks it as supply-chain risk |
-| `auto-provisioning=enabled` | F-Droid blocks JDK downloads |
-| Adding `kotlin.android` plugin | "Cannot add extension with name 'kotlin'" conflict |
-| `prebuild` sed hacks in metadata | Fragile; the sed for kotlin.android caused the same conflict |
-| `Binaries: URL` inline (no trailing space/newline) | `fdroid rewritemeta` reformats it, causing `git diff --exit-code` to fail |
-| `Binaries:\n  URL` without trailing space on first line | Same — rewritemeta adds the trailing space and fails the diff |
-| No `jvmToolchain(21)` at all | Kotlin defaults to JetBrains vendor |
-| No R8 keep rules for Room/WorkManager | `NoSuchMethodException: WorkDatabase_Impl.<init>` crash at startup |
-
-## Build Flavors
-
-The app has two build flavors configured in `app/build.gradle.kts`:
-
-### Standard Flavor
-- Uses Google Play Services for location (`libs.play.services.location` and `libs.kotlinx.coroutines.play.services`)
-- Includes Accompanist Permissions library for permissions UI
-- Uses `PlayServicesLocationProvider` for location
-- Default geocoder: the system geocoder (`DefaultSettings.kt`)
-- Published only on GitHub releases, as `maripanaTokana-standard-vX.apk` (for Obtainium). The app is not on Google Play.
-- Built with: `./gradlew assembleStandardRelease`
-
-### F-Droid Flavor
-- Uses only native Android `LocationManager` (no Google Play Services)
-- Uses simplified permissions handling without Accompanist
-- Uses `NativeLocationProvider` for location services
-- Default geocoder: Nominatim (`DefaultSettings.kt`)
-- Fully compatible with F-Droid's requirements
-- Built with: `./gradlew assembleFdroidRelease`
-
-## Location Provider Architecture
-
-### LocationProvider Interface
-Located at: `app/src/main/java/orinasa/njarasoa/maripanatokana/data/location/LocationProvider.kt`
-
-Provides two methods:
-- `getLastLocation()`: Returns cached location from device
-- `getFreshLocation()`: Requests a fresh location update. Each implementation sets its own timeout (see below)
-
-### Implementations
-
-#### PlayServicesLocationProvider (Standard)
-Location: `app/src/standard/java/.../PlayServicesLocationProvider.kt`
-- Uses FusedLocationProviderClient from Google Play Services
-- Higher accuracy, better battery efficiency
-- Uses PRIORITY_BALANCED_POWER_ACCURACY
-- 10-second timeout for fresh location requests
-
-#### NativeLocationProvider (F-Droid)
-Location: `app/src/fdroid/java/.../NativeLocationProvider.kt`
-- Uses Android's built-in LocationManager
-- Supports GPS_PROVIDER, NETWORK_PROVIDER and PASSIVE_PROVIDER
-- `getLastLocation()` takes the more recent of the GPS and network fixes, and ignores fixes older than 24 hours
-- `getFreshLocation()` takes the first fix from any of the three providers
-- 30-second timeout for fresh location requests. On timeout, it uses a cached fix if one is less than 24 hours old
-
-## Dependency Injection
-
-Flavor-specific DI modules provide the appropriate LocationProvider:
-
-### Standard Flavor Module
-Location: `app/src/standard/java/.../di/LocationModule.kt`
-- Provides `FusedLocationProviderClient`
-- Provides `PlayServicesLocationProvider` as `LocationProvider`
-- `LocationBindingModule` in the same file binds `StandardPermissionHandler` as `PermissionHandler`
-
-### F-Droid Flavor Module
-Location: `app/src/fdroid/java/.../di/LocationModule.kt`
-- Provides `NativeLocationProvider` as `LocationProvider`
-- `LocationBindingModule` in the same file binds `FDroidPermissionHandler` as `PermissionHandler`
-- No Play Services dependencies required
-
-## UI Adaptations
-
-### Permission handlers
-`WeatherScreen` is shared code. The flavors differ in their implementation of the `PermissionHandler` interface (`app/src/main/.../ui/mobile/permission/PermissionHandler.kt`):
-
-**Standard Flavor** (`app/src/standard/.../ui/mobile/permission/StandardPermissionHandler.kt`)
-- Uses the Accompanist Permissions library
-- Uses `rememberMultiplePermissionsState` for the fine and coarse location permissions
-
-**F-Droid Flavor** (`app/src/fdroid/.../ui/mobile/permission/FDroidPermissionHandler.kt`)
-- Uses the AndroidX activity result API and `ContextCompat` directly
-- Does not use Accompanist
-
-The two flavors also use different location providers (see above), different `WidgetWeatherFetcher` classes and different `DefaultSettings.kt` files.
-
-### WidgetWeatherFetcher
-Flavor-specific widget location fetcher implementations:
-
-**Standard Flavor** (`app/src/standard/.../widget/WidgetWeatherFetcher.kt`)
-- Uses FusedLocationProviderClient directly
-
-**F-Droid Flavor** (`app/src/fdroid/.../widget/WidgetWeatherFetcher.kt`)
-- Uses native LocationManager
-- Same functionality, F-Droid compatible
-
-## Build Configuration
-
-### Reproducible Builds
-
-The F-Droid flavor is configured for reproducible builds:
-
-1. **COMMIT_TIME buildConfigField**
-   - The commit time of `HEAD` in UTC (`yyyy-MM-dd HH:mm`, from `git log` with `TZ=UTC`), shown on the About page. It is the same for every build of the same commit, so it does not break reproducibility. (Before November 2026 it was BUILD_TIME: the local build time, and "reproducible" in the F-Droid flavor.) The F-Droid flavor also sets `DISTRIBUTION="fdroid"`
-
-2. **GIT_HASH buildConfigField**
-   - The short hash of `HEAD`. It is the same for every build of the same commit, so it does not break reproducibility
-
-3. **PNG Crunching**
-   - Disabled in release builds for reproducibility (`isCrunchPngs = false` in `app/build.gradle.kts`)
-
-4. **No dependency metadata**
-   - The `dependenciesInfo` block (see above) keeps the signing block identical
-
-5. **Consistent Dependencies**
-   - Version-locked in `libs.versions.toml`
-   - F-Droid flavor excludes Play Services
-
-### Signing
-
-F-Droid checks that its own build matches the APK at the `Binaries` URL, except for the signature. Then it publishes our signed APK. So all release APKs must use the same key:
-
-- The metadata has `AllowedAPKSigningKeys`, the SHA-256 fingerprint of our signing certificate. `scripts/update_metadata.py` writes it.
-- The release workflow gets the key from the GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
-- A local release build is signed only when `keystore.properties` exists or `KEYSTORE_FILE` is set. Otherwise the APK is `app-fdroid-release-unsigned.apk`.
-
-## Metadata
-
-### Fastlane Structure
-Located at: `fastlane/metadata/android/`
-
-Directory structure for 8 languages:
-```
-fastlane/metadata/android/
-├── en-US/
-│   ├── title.txt
-│   ├── short_description.txt
-│   ├── full_description.txt
-│   ├── changelogs/
-│   │   └── {versionCode}.txt
-│   └── images/
-│       ├── icon.png          (512x512, en-US only)
-│       ├── phoneScreenshots/
-│       │   └── 1.png ... 6.png
-│       └── tvScreenshots/    (en-US only)
-│           └── 1.png ... 3.png
-├── mg/  (Malagasy)
-├── ar/  (Arabic)
-├── es/  (Spanish)
-├── fr/  (French)
-├── hi/  (Hindi)
-├── ne/  (Nepali)
-└── zh-CN/ (Chinese Simplified)
-```
-
-Each language directory contains:
-- `title.txt`: App name (max 50 chars)
-- `short_description.txt`: Short description (max 80 chars)
-- `full_description.txt`: Detailed description with features
-- `changelogs/{versionCode}.txt`: Changelog for each release. Each new release needs one file in all 8 locales. Since versionCode 182, each file has only the line `See changelog at https://github.com/mpilasy/maripanaTokana/blob/main/CHANGELOG.md`. Since versionCode 196, the line `Version X.Y.Z` comes before it, because the F-Droid client does not show the version near "What's new". Some version codes have no file, because those versions were never released. Some old files (43 and 44) are longer than 500 characters
-- `images/phoneScreenshots/`: Exactly 6 screenshots per language (`1.png` to `6.png`). `en-US/images/tvScreenshots/`: 3 TV screenshots, which F-Droid also shows for the other languages. See [SCREENSHOTS.md](./SCREENSHOTS.md)
-
-### F-Droid YAML Metadata
-Located at: `metadata/orinasa.njarasoa.maripanatokana.yml`
-
-Contains:
-- App metadata: license, categories (`Weather`), author, URLs including `WebSite`, and the `TetheredNet` anti-feature with its text in en-US and mg-MG
-- Build instructions (`subdir: app`, gradle flavor `fdroid`). There are no prebuild steps
-- Version tracking configuration (`UpdateCheckMode: Tags`, `AutoUpdateMode: Version`, `CurrentVersion`, `CurrentVersionCode`)
-- The `Binaries:` URL. It points to `maripanaTokana-v%v.apk`, the F-Droid flavor APK. The GitHub release also holds `maripanaTokana-standard-v%v.apk`, which F-Droid does not use
-- `AllowedAPKSigningKeys` (see Signing above)
-
-This file is a local copy. The file that F-Droid uses is `metadata/orinasa.njarasoa.maripanatokana.yml` in `fdroid/fdroiddata`. Only the build entries are different: `scripts/update_metadata.py` keeps one build entry here, for the newest version, and upstream keeps the entries of many older versions.
-
-## Building for F-Droid
-
-### Local Build
-
-```bash
-# Clean build
-./gradlew clean
-
-# Generate i18n strings
-node shared/i18n/generate-android-strings.js
-
-# Build F-Droid flavor (signed only if keystore.properties or KEYSTORE_FILE is set)
-./gradlew assembleFdroidRelease
-
-# Output location
-ls -lh app/build/outputs/apk/fdroid/release/
-```
-
-### Verify No Google Dependencies
-
-```bash
-# Extract and check for Play Services references
-unzip -q app/build/outputs/apk/fdroid/release/app-fdroid-release*.apk -d /tmp/fdroid-apk
-find /tmp/fdroid-apk -name "*.dex" -exec strings {} \; | grep -i "google.android.gms"
-# Should return nothing
-```
-
-### Test Reproducibility
-
-```bash
-# First build
-./gradlew clean assembleFdroidRelease
-cp app/build/outputs/apk/fdroid/release/*.apk /tmp/build1.apk
-
-# Second build (without any changes)
-./gradlew clean assembleFdroidRelease
-cp app/build/outputs/apk/fdroid/release/*.apk /tmp/build2.apk
-
-# Compare checksums
-sha256sum /tmp/build1.apk /tmp/build2.apk
-# Hashes should be identical
-```
-
-`scripts/test_fdroid_build.sh` runs these checks and more (no Google classes, metadata, fastlane files, reproducibility).
-
-## Submission Process
-
-The first submission is done. The inclusion MR (`!33362`) merged into `fdroid/fdroiddata` on 2026-06-18. Do not open new MRs for normal releases. See "Maintenance and Updates" below for the release process.
-
-To change other metadata fields, change them here first, then open an MR from the fork `mpilasy/fdroiddata`. The last one, MR !53903 (`License: GPL-3.0-or-later`, `WebSite` and the `TetheredNet` text), merged on 2026-10-26. Keep such an MR to the changed fields only. If it also changes build entries, its `checkupdates` job fails after each new tag.
-
-The license changed from MIT to GPL-3.0-or-later in 1.5.25, and from GPL-3.0-or-later to AGPL-3.0-or-later after 1.7.20261116171218. Versions up to and including 1.5.24 were released under MIT. The `License:` field in fdroiddata needs an MR for the AGPL change.
-
-## Testing Locally
-
-### Device Installation
-
-```bash
-# Install F-Droid flavor
-adb install app/build/outputs/apk/fdroid/release/*.apk
-
-# Test functionality
-# - Grant location permission when prompted
-# - Wait for location acquisition (5-10 seconds)
-# - Verify weather data loads
-# - Test language cycling
-# - Test font cycling
-# - Test unit toggling
-# - Test widgets on home screen
-```
-
-### Critical Tests
-
-- [ ] App launches without crash
-- [ ] Location permission request appears
-- [ ] Location is acquired successfully
-- [ ] Weather data loads and displays correctly
-- [ ] Current conditions show dual units
-- [ ] Hourly forecast scrolls smoothly
-- [ ] 10-day forecast displays all days
-- [ ] Unit toggle works (primary/secondary swap)
-- [ ] Language cycling works (8 languages)
-- [ ] Font cycling works (22 font choices)
-- [ ] Pull-to-refresh updates weather
-- [ ] Widgets appear on home screen
-- [ ] Widgets update automatically
-- [ ] Background widget refresh works
-- [ ] RTL layout works for Arabic
-- [ ] Native digits render for Arabic, Hindi, Nepali
-- [ ] Settings gear icon visible (top-right, always — not gated behind Advanced Mode)
-- [ ] Settings screen opens and persists choices across app restart
-- [ ] Nominatim geocoding works (F-Droid flavor default)
-- [ ] NWS alerts appear when in the US
-- [ ] In Advanced Mode, alert toggles disable/enable individual sources
-- [ ] Pirate Weather key test rejects invalid keys without saving
-
-### No Google Play Services Verification
-
-```bash
-adb shell pm list packages | grep gms
-# Should return empty
-```
-
-## Maintenance and Updates
-
-### For Future Versions
-
-Releases are usually made by hand:
-
-1. Audit the dependencies (`gradle/libs.versions.toml`, and `npm outdated` and `npm audit` in `web/`), and apply small updates.
-2. Bump the version in `app/build.gradle.kts` (`versionCode` and `versionName`), `web/package.json`, `web/package-lock.json` (2 entries) and `web/src/lib/components/Footer.svelte`.
-3. Write `fastlane/metadata/android/{locale}/changelogs/{versionCode}.txt` in all 8 locales (ar, en-US, es, fr, hi, mg, ne, zh-CN). Each file has only these two lines, the same in all 8 locales:
+1. Stops if the version is not `YYYY.MM.DD.NN` or `YYYY.MM.DD.NN-betaMM`.
+2. Sets the version in `app/build.gradle.kts`, `web/package.json`, `web/package-lock.json` and `web/src/lib/components/Footer.svelte`.
+3. For a stable version, writes `changelogs/{versionCode}.txt` in all 8 locales, with these two lines:
    ```
-   Version X.Y.Z
+   Version 2026.12.04.03
    See changelog at https://github.com/mpilasy/maripanaTokana/blob/main/CHANGELOG.md
    ```
-   `scripts/release_fdroid.sh` writes these files. `scripts/check_version_sync.py` fails when a file does not name the version (since versionCode 196). F-Droid shows the file of the newest build, and `CHANGELOG.md` lists every version, so F-Droid users who skip versions see all the changes. F-Droid limits the file to 500 characters; the link does not come near it. (Up to versionCode 181, each file listed the changes of every version not yet on the F-Droid page, in its own language.)
-4. Add an entry at the top of `CHANGELOG.md` (move the Unreleased items into it). Each release must have notes: the GitHub release shows this entry, and the F-Droid page links to the file. Since versionCode 182, write the entry for users who are not technical: what they can see or do, and on which platform (phone, TV, web). Put technical details in the commit messages and `docs/DESIGN.md`. When a release needs a technical record, add a short "Technical" list under the user lines. Do not change older entries.
-5. Run `python3 scripts/check_version_sync.py`. It fails when the version strings differ, or when the current version has no `CHANGELOG.md` entry or no changelog file in one of the 8 locales.
-6. Commit as `chore(release): vX.Y.Z`, push `main`, then create and push the tag `vX.Y.Z`.
+   The F-Droid client does not show the version near "What's new", so the first line gives it.
+4. Runs `python3 scripts/check_version_sync.py`. It fails when the version strings differ, or when a stable version has no `CHANGELOG.md` entry or no changelog file.
+5. Commits as `chore(release): v$V` and tags `v$V` on that commit.
+6. For a stable version, updates the metadata with `scripts/update_metadata.py` and commits it with `[skip ci]`.
+7. Pushes `main` and the tag.
 
-Version names (after 1.7.20261125175637): `YYYY.MM.DD.NN`, the UTC date and then the day's next stable number from 01, with two digits, for example `2026.12.04.03`. A beta is a pre-release of the next stable number: `YYYY.MM.DD.NN-betaMM`, for example `2026.12.04.04-beta00` and `-beta01`, and the stable release after them is `2026.12.04.04`. The tag is `v` + the version name. `versionCode` still adds 1 for each release, betas included. `scripts/next-version.sh` prints the next version (`scripts/next-version.sh beta` for a beta); it counts the numbers in the tags and in the `CHANGELOG.md` headings, so a number is never used twice. Fijerena uses the same rule. (From 1.6.0 to 1.7.20261125175637, the names were `MAJOR.MINOR.YYYYMMDDHHMMSS`.)
+F-Droid reads the changelog files from the tagged commit. A change to the notes after the tag goes into the next version.
 
-Betas: F-Droid builds only stable versions. The fdroiddata metadata has `UpdateCheckMode: Tags ^v[0-9.]+$` (MR !60478), so the update check skips the `-betaMM` tags. Without the pattern, the check would pick a beta, because it has the highest versionCode. For a `-beta` tag, the release workflow makes a GitHub pre-release that is not the latest release, so Obtainium and the GitHub "Latest" link stay on the stable version. The workflow and `scripts/release_fdroid.sh` do not change the F-Droid metadata for a beta.
+### Betas
 
-A beta has no `CHANGELOG.md` entry and no fastlane changelog files: `CHANGELOG.md` lists only stable versions, and each entry has all the changes since the stable version before it, also the changes that betas had first. The GitHub pre-release of a beta gets a fixed note from `scripts/release_notes.py`, and `scripts/check_version_sync.py` asks for no notes for a beta. A beta goes to the phone, the TVs and the web only when the maintainer asks for it.
+F-Droid builds only stable versions, because of its tag pattern. Without the pattern, it would pick a beta, which has the highest `versionCode`.
 
-Do not edit the build entry in `metadata/orinasa.njarasoa.maripanatokana.yml` by hand. The release workflow updates it.
+A beta has no `CHANGELOG.md` entry and no fastlane changelog files. Its GitHub release is a pre-release that is not the latest release, so Obtainium (with its default settings) and the GitHub "Latest" link stay on the stable version. The release gets a fixed note from `scripts/release_notes.py`. The script and the workflow do not change the F-Droid metadata for a beta.
 
-`scripts/release_fdroid.sh` can do steps 2, 3, 5 and 6:
-```bash
-V=$(scripts/next-version.sh)        # or: scripts/next-version.sh beta
-# Write the CHANGELOG.md entry for $V, then:
-./scripts/release_fdroid.sh "$V" [VERSION_CODE]
-# Without VERSION_CODE, the version code adds 1.
-```
+A beta goes to the phone, the TVs and the web only when the maintainer asks for it.
 
-Get the version and write the `CHANGELOG.md` entry first. The script stops if the version is not `YYYY.MM.DD.NN` or `YYYY.MM.DD.NN-betaMM`, or if the `CHANGELOG.md` entry is missing.
+### Release Workflow
 
-The script performs these steps:
-1. Updates the version in `app/build.gradle.kts`, `web/package.json` and `web/src/lib/components/Footer.svelte`.
-2. Runs `npm install --package-lock-only` in `web/` to update the lock file.
-3. Writes the changelog file in all 8 locales.
-4. Validates the version sync and the release notes with `python3 scripts/check_version_sync.py`.
-5. Commits all pending changes as `chore(release): vX.Y.Z`.
-6. Creates the tag `vX.Y.Z` on the bump commit.
-7. Updates the F-Droid metadata with `python3 scripts/update_metadata.py` and checks the `Binaries: ` line (not for a beta).
-8. Commits the metadata with `[skip ci]` (not for a beta).
-9. Pushes `main` and the tag.
+The tag push starts `.github/workflows/fdroid-build.yml`. It takes about 10 minutes and has four jobs:
 
-The tag push starts `.github/workflows/fdroid-build.yml`. The workflow takes about 10 minutes. It has four jobs:
-1. `build`: checks the release notes first and stops when `CHANGELOG.md` has no entry for the tag (`scripts/release_notes.py`). Then builds the F-Droid and standard flavors (`assembleFdroidRelease assembleStandardRelease`). The Gradle files come from the cache that `ci.yml` saves on `main` (`setup-java` with `cache: 'gradle'`).
-2. `fdroid`: at the same time as `build`, does F-Droid's build of the tag (`scripts/fdroid_check.sh --build-only`).
-3. `scan`: after `build`, scans both APKs on VirusTotal, at the same time as `fdroid`.
-4. `release`: after the other three, compares our F-Droid APK with F-Droid's build (`scripts/fdroid_compare.py`). Then runs `scripts/update_metadata.py` again on the latest `main` (not on the tag), validates the `Binaries: ` line, and pushes a `chore(fdroid): update metadata for vX.Y.Z [skip ci]` commit to `main` if the file changed. When `main` already has a newer `CurrentVersionCode` (tags pushed close together), the metadata does not change and the release continues. A failed push is tried again on the new `main`, up to three times. Pull this commit before the next change. Last, creates a GitHub release with the `CHANGELOG.md` entry as its notes and two APKs: `maripanaTokana-vX.Y.Z.apk` (F-Droid flavor) and `maripanaTokana-standard-vX.Y.Z.apk` (standard flavor). For a `-beta` tag, it skips the metadata update, and the GitHub release is a pre-release that is not the latest release.
+1. `build`: stops if `CHANGELOG.md` has no entry for a stable tag (`scripts/release_notes.py`), then builds both flavors.
+2. `fdroid`: at the same time, does F-Droid's build of the tag (`scripts/fdroid_check.sh --build-only`).
+3. `scan`: scans both APKs on VirusTotal.
+4. `release`: compares our F-Droid APK with F-Droid's build (`scripts/fdroid_compare.py`). For a stable tag, it updates the metadata on the newest `main` and pushes a `chore(fdroid): update metadata for v$V [skip ci]` commit if the file changed (up to three tries). Then it makes the GitHub release, with the `CHANGELOG.md` entry and two APKs: `maripanaTokana-v$V.apk` (F-Droid flavor) and `maripanaTokana-standard-v$V.apk`.
 
-A manual run (`workflow_dispatch`) does the same jobs on `main`, but does not update the metadata or make a release.
+Pull the metadata commit before the next change. A manual run (`workflow_dispatch`) does the same jobs on `main`, without the metadata update and the release. Each push to `main` also starts `ci.yml` (i18n parity, Android unit tests and lint, web check, tests and build) and `version-sync-check.yml`.
 
-Each push to `main` also starts `ci.yml` (i18n parity, Android unit tests and lint, web check, tests and build) and `version-sync-check.yml`.
+Do not push more than 3 tags at the same time: GitHub then starts no workflow.
 
-F-Droid verifies its own build against the F-Droid APK through the `Binaries:` field. It does not use the standard APK.
+### F-Droid After the Tag
 
-Do not push to the old fork branch (`add-maripanatokana`). It is dead. F-Droid's bot finds new tags (`UpdateCheckMode: Tags`, `AutoUpdateMode: Version`), and opens and merges its own `bot: Update maripànaTokana to {versionCode}` MR against `fdroid/fdroiddata`. The bot runs once a day, at about 05:00 UTC. It adds only the newest tag it finds, so F-Droid skips some versions if you push more than one tag between runs. It also removes older build entries, so a version that was added but not yet built can be dropped (1.5.24 was replaced by 1.5.28). Check the status with:
+F-Droid's bot runs once a day, at about 05:00 UTC. It finds the newest stable tag, and opens and merges a `bot: Update maripànaTokana to {versionCode}` merge request in `fdroid/fdroiddata`. It adds only the newest tag, so F-Droid skips a version when two tags come between two runs. Check it with:
+
 ```
 curl -s "https://gitlab.com/api/v4/projects/fdroid%2Ffdroiddata/merge_requests?search=Tokana&in=title&per_page=5&order_by=updated_at"
+curl -s https://f-droid.org/api/v1/packages/orinasa.njarasoa.maripanatokana
 ```
 
-### How Long a Release Takes
+Then F-Droid builds the version in its next build cycle, and signs and publishes the cycle. A cycle takes some days, and the next one starts only when it ends. A version is usually live 3 to 4 days after the tag, and can take a week if it misses a cycle. The build status is at `https://f-droid.org/repo/status/running.json`. Obtainium users get each release from GitHub at once.
 
-After the bot merges a version, F-Droid builds it in its next build cycle, then signs and publishes the cycle. A cycle takes some days, and a new one starts only after the last one ends. Example, 1.5.22 (October 2026):
+## When a Build Fails
 
-| Step | Time after the tag |
-|---|---|
-| GitHub release | 8 minutes |
-| Bot MR merged | 7 hours |
-| Build cycle starts | 22 hours |
-| Build cycle ends (51 hours) | 73 hours |
-| Live on F-Droid | 87 hours |
+GitHub Actions or a local build:
 
-A version that misses a cycle waits for the next one, so it can take a week. Obtainium users get each release from GitHub at once. F-Droid's build status is at `https://f-droid.org/repo/status/running.json`.
+1. `jvmToolchain(21)` is missing: JetBrains JDK error.
+2. `kotlin.android` is applied in `app/build.gradle.kts`: extension conflict.
+3. `gradle-daemon-jvm.properties` has `toolchainVendor`: Gradle does not start.
+4. An R8 keep rule is missing: crash at startup, or the API responses do not parse.
+5. `Binaries:` has no space at the end.
 
-### Screenshots
+A GitLab job in `fdroid/fdroiddata`:
 
-The store has exactly 6 phone screenshots per language (`1.png` to `6.png`, 48 in total) in `fastlane/metadata/android/{locale}/images/phoneScreenshots/`, and 3 TV screenshots in `fastlane/metadata/android/en-US/images/tvScreenshots/`. A push of screenshots does not start a release. They reach F-Droid with the next release tag. For the capture method, see [SCREENSHOTS.md](./SCREENSHOTS.md).
+- `fdroid build`: a Gradle error; read the log. A 404 on the `Binaries` URL means that the GitHub release is not there yet. Wait for the workflow, then run the job again.
+- `checkupdates`: a tag is newer than `CurrentVersion`. Let the bot add it, then rebase the merge request.
+- `check apk`: the `dependenciesInfo` block is missing, or a Google Play library is in the APK.
+- `check source code`: `fdroid-suss` found a blocked library or plugin.
+- `fdroid lint` or `schema validation`: a YAML error or a missing field.
+- `fdroid rewritemeta`: the file is not in the canonical format, usually the `Binaries:` line. The job saves the file that it expects as an artifact (`tmp/orinasa.njarasoa.maripanatokana.yml`). Compare it with yours:
+  ```
+  GET https://gitlab.com/api/v4/projects/mpilasy%2Ffdroiddata/pipelines/<id>/jobs
+  GET https://gitlab.com/api/v4/projects/mpilasy%2Ffdroiddata/jobs/<job_id>/artifacts
+  ```
 
-### Localization Updates
+## Translations
 
-If i18n translations are updated:
-1. Update JSON files in `shared/i18n/locales/`
-2. Run: `node shared/i18n/generate-android-strings.js`
-3. Run: `node scripts/check_i18n_parity.js`
-4. Commit the JSON files and the generated `app/src/main/res/values*/strings.xml` files. Gradle does not run the generator, and F-Droid builds from the committed `strings.xml` files.
+After a change to `shared/i18n/locales/*.json`, run `node shared/i18n/generate-android-strings.js` and `node scripts/check_i18n_parity.js`. Commit the JSON files and the generated `app/src/main/res/values*/strings.xml` files: Gradle does not run the generator, and F-Droid builds from the committed files.
 
 ## References
 
-- [F-Droid Build Metadata Reference](https://f-droid.org/docs/Build_Metadata_Reference/)
-- [F-Droid Submitting Quick Start](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/)
-- [F-Droid Reproducible Builds](https://f-droid.org/en/docs/Reproducible_Builds/)
-- [F-Droid Screenshots & Descriptions](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/)
-- [Migrate from Play Services Location](https://fobo66.dev/post/play-services-location-migration/)
-
-## Support
-
-For issues or questions about F-Droid deployment:
-1. Check F-Droid documentation
-2. Review similar apps in F-Droid Data repository
-3. Ask questions on F-Droid's communication channels
+- [Build Metadata Reference](https://f-droid.org/docs/Build_Metadata_Reference/)
+- [Reproducible Builds](https://f-droid.org/en/docs/Reproducible_Builds/)
+- [Descriptions, Graphics and Screenshots](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/)

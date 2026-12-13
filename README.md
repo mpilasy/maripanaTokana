@@ -192,11 +192,11 @@ WorkManager adds the permissions it needs to refresh the widgets: `WAKE_LOCK`, `
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute.
 - [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md): the rules of behavior in the project.
 - [SECURITY.md](.github/SECURITY.md): how to report a security problem.
-- [docs/DESIGN.md](docs/DESIGN.md): the design of the Android app.
+- [docs/DESIGN.md](docs/DESIGN.md): the design of the Android and web apps.
 - [docs/FDROID.md](docs/FDROID.md): F-Droid build rules and the release process.
-- [docs/TESTING.md](docs/TESTING.md): how to test the Android app.
+- [docs/TESTING.md](docs/TESTING.md): how to test the Android and web apps.
 - [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md): how to take the store screenshots.
-- [web/README.md](web/README.md), [web/docs/DESIGN.md](web/docs/DESIGN.md) and [web/docs/TESTING.md](web/docs/TESTING.md): the web app.
+- [web/README.md](web/README.md): how to build and run the web app.
 
 ## License
 
