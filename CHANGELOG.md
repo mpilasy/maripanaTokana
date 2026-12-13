@@ -1,16 +1,10 @@
 # Changelog
 
-All notable changes to maripànaTokana are documented here, based on the curated
-release notes in `fastlane/metadata/android/en-US/changelogs/` and the git history.
-After 1.7.20261113020607, the entries are written for users who are not
-technical, and the F-Droid release notes link to this file.
-The Android app and the web app share one version number as of 1.2.1; before that,
-only Android was versioned. Releases with no change that users can see (build and
-CI retriggers, such as 1.0.1, 1.0.8, 1.0.9, 1.0.19 to 1.0.35 and the
-`v1.0.18-*` tags) are not listed. There is no 1.4.2 tag: that version was withdrawn.
-After 1.7.20261125175637, versions are named YYYY.MM.DD.NN. Only stable versions are
-listed: each entry has all the changes since the stable version before it. Betas
-(YYYY.MM.DD.NN-betaMM) are GitHub pre-releases and are not listed.
+The changes in each stable version of maripànaTokana, newest first. The F-Droid "What's new" text links here.
+
+Since 2026.12.04.01, versions are named YYYY.MM.DD.NN. Betas are GitHub pre-releases and are not listed here: each stable entry has all the changes since the stable version before it.
+
+Versions with no change that users can see are not listed. There is no 1.4.2: that version was withdrawn. Before 1.2.1, only the Android app had a version number.
 
 ## [Unreleased]
 

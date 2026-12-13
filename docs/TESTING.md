@@ -51,7 +51,7 @@ Two scripts test on a device or emulator:
 - Dev server: `npm run dev`, then open `http://localhost:5173`.
 - Production build (needed for the service worker and offline checks): `npm run build && npm run preview`, then open `http://localhost:4173`. Or run Docker: `docker compose up -d --build` in `web/`, then open `http://localhost:3080/`.
 
-### F-Droid APK Checks (Android)
+### F-Droid APK checks (Android)
 
 ```bash
 unzip -q app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk -d /tmp/fdroid-test
@@ -71,23 +71,28 @@ diff /tmp/build1.sha /tmp/build2.sha   # no difference
 
 ## Functional Checklist (Android and Web)
 
-### Location and Launch
+### Location and launch
 
-- [ ] **Launch**
-  - [ ] The app opens with no crash and shows a loading indicator
-  - [ ] It resolves to the weather screen, the permission request or the error screen
-  - [ ] Web: with no cached location, a loading spinner shows, then the browser asks for geolocation
-- [ ] **Permission**
-  - [ ] The permission request shows on first launch. Granting it fetches the weather
-  - [ ] Denying it does not close the app. An error screen shows in the app language and, when different, the system (Android) or browser (web) language. It has a prominent retry button, "Choose a place" and "Open Settings" buttons
-  - [ ] Without location access, a picked place is saved directly
-  - [ ] Android: a permission change in Settings makes the app adapt
-- [ ] **Location acquisition and cache**
-  - [ ] A cached location shows at once. A fresh position updates it in the background and does not block the UI (Web: only if the position moved more than 5 km)
-  - [ ] Android: the GPS fix comes within 10 seconds on first run, and falls back to the network location
-  - [ ] When the fix is more than 30 minutes old, or the fresh fix fails and a cached fix is used, the header shows "Using last known location · time" under the place. A fresh fix removes it. It does not show for a saved place or a preview. (Web test: block location after a first visit. TV: the home screen shows it under the place name)
+#### Launch
 
-### Saved Places and Search
+- [ ] The app opens with no crash and shows a loading indicator
+- [ ] It resolves to the weather screen, the permission request or the error screen
+- [ ] Web: with no cached location, a loading spinner shows, then the browser asks for geolocation
+
+#### Permission
+
+- [ ] The permission request shows on first launch. Granting it fetches the weather
+- [ ] Denying it does not close the app. An error screen shows in the app language and, when different, the system (Android) or browser (web) language. It has a prominent retry button, "Choose a place" and "Open Settings" buttons
+- [ ] Without location access, a picked place is saved directly
+- [ ] Android: a permission change in Settings makes the app adapt
+
+#### Location acquisition and cache
+
+- [ ] A cached location shows at once. A fresh position updates it in the background and does not block the UI (Web: only if the position moved more than 5 km)
+- [ ] Android: the GPS fix comes within 10 seconds on first run, and falls back to the network location
+- [ ] When the fix is more than 30 minutes old, or the fresh fix fails and a cached fix is used, the header shows "Using last known location · time" under the place. A fresh fix removes it. It does not show for a saved place or a preview. (Web test: block location after a first visit. TV: the home screen shows it under the place name)
+
+### Saved places and search
 
 - [ ] The header shows the city name, and the region and country below it
 - [ ] The search icon opens the search. You can search by city, postal code, coordinates (decimal or DMS), Plus Code or map link
@@ -95,7 +100,7 @@ diff /tmp/build1.sha /tmp/build2.sha   # no difference
 - [ ] The empty heart shows only for a preview. It saves the place. The full heart removes a saved place
 - [ ] Holding the place name opens the rename dialog (Save, Cancel, Reset)
 - [ ] The pin icon (shown for a preview or a saved place) goes back to the current location
-- [ ] Swipe, or tap the arrows, to move between the current location and saved places. Holding an arrow opens the list of places
+- [ ] A tap on the place name, or on the arrow before it, opens the list of places: the current location first, then the favorites nearest first, with their distance. The pencil renames a favorite
 - [ ] The grid icon opens the location details: the place, DMS coordinates and Plus Code. A tap on a line opens a map (web: OpenStreetMap). Holding a line copies it
 - [ ] The Latin-letters icon shows for place names in another script, and switches the name
 - [ ] For a place in another time zone, a chip shows its local time
@@ -104,41 +109,53 @@ diff /tmp/build1.sha /tmp/build2.sha   # no difference
 - [ ] Web: opening `/?q=-18.8430,49.1535` (or a map link in `q`) opens that place as a preview
 - [ ] A very long place name is cut or wrapped, not broken
 
-### Layout and Cards
+### Layout and cards
 
 - [ ] All cards sit in one column that scrolls up and down. All cards are always open (no accordion, no collapse control)
-- [ ] Card order: alert banner (when alerts exist), hero card, hourly forecast, 10-day forecast, Current conditions, Sun & Air, Sea (when the place has sea data), Activities
+- [ ] Card order: alert banner (when alerts exist), hero card, hourly forecast, 10-day forecast, Current conditions, Sky & Air, Sea (when the place has sea data), Activities
 - [ ] The header stays fixed at the top. The footer stays fixed at the bottom
-- [ ] **Hero card**
-  - [ ] Meteocons icon (day or night) and the condition text
-  - [ ] Temperature with 1 decimal, with the second unit below it, and the low and high
-  - [ ] The side column shows the rain or snow outlook when rain or snow is expected
-  - [ ] US AQI and EU AQI show in the side column only when air quality is not good
-  - [ ] 4 hour tiles show the hours +0, +4, +8 and +12
-- [ ] **Nowcast**: "Minutely Nowcast" shows in the Hourly Forecast card only when precipitation is expected in the next 2 hours (Open-Meteo source). Android: TalkBack reads the chart as a sentence with the peak amount in both units
-- [ ] **Hourly Forecast**
-  - [ ] Tabs: Conditions, Heat index and Wind chill (only when an hour has them), Precipitation, Wind, Pressure, Humidity, UV, Air quality (only when air quality data exists)
-  - [ ] Each tab shows a horizontal row of hourly cards, with an overview chart below it. The row scrolls smoothly
-- [ ] **10-Day Forecast**
-  - [ ] The same tabs. A row of 10 daily cards (day, date, condition, low and high), with an overview chart below it
-  - [ ] The block on top lists the changes since yesterday's forecast, when there are some
-  - [ ] The cards and the chart show the normal highs and lows
-- [ ] **Chart view**
-  - [ ] The chart button in the hourly card opens the hourly mode at the current hour. The one in the 10-day card opens the daily mode
-  - [ ] The Hourly | Daily switch at the top changes the mode
-  - [ ] The panels scroll together. A tap selects an hour or a day, and the card at the top shows its values in both units
-  - [ ] Back closes the chart view
-- [ ] **Current conditions and Sun & Air**
-  - [ ] Tiles for temperature, precipitation, wind and gust, pressure, humidity, dew point, sun, moon, declination, air quality, UV index, cloud cover and visibility. A place with no gust data shows `--`
-  - [ ] The air quality tile opens the detailed pollutant and pollen breakdown (pollen tier badges)
-  - [ ] The UV tile shows the severity tier
-- [ ] **Sea**: a coastal place shows waves, swell, sea temperature and the next high and low tides. An inland place shows no Sea card
-- [ ] **Activities**: the card shows the activity indices
-- [ ] **Alert banner**
-  - [ ] The banner shows when there are alerts, and expands on tap
-  - [ ] In Advanced Mode, the app lists the alert sources that failed
 
-### Dual Units
+#### Hero card
+
+- [ ] Meteocons icon (day or night) and the condition text
+- [ ] Temperature with 1 decimal, with the second unit below it, and the low and high
+- [ ] The side column shows the rain or snow outlook when rain or snow is expected
+- [ ] US AQI and EU AQI show in the side column only when air quality is not good
+- [ ] 4 hour tiles show the hours +0, +4, +8 and +12
+- [ ] Nowcast: "Minutely Nowcast" shows in the Hourly Forecast card only when precipitation is expected in the next 2 hours (Open-Meteo source). Android: TalkBack reads the chart as a sentence with the peak amount in both units
+
+#### Hourly Forecast
+
+- [ ] Tabs: Conditions, Heat index and Wind chill (only when an hour has them), Precipitation, Wind, Pressure, Humidity, UV, Air quality (only when air quality data exists)
+- [ ] Each tab shows a horizontal row of hourly cards, with an overview chart below it. The row scrolls smoothly
+
+#### 10-Day Forecast
+
+- [ ] The same tabs. A row of 10 daily cards (day, date, condition, low and high), with an overview chart below it
+- [ ] The block on top lists the changes since yesterday's forecast, when there are some
+- [ ] The cards and the chart show the normal highs and lows
+
+#### Chart view
+
+- [ ] The chart button in the hourly card opens the hourly mode at the current hour. The one in the 10-day card opens the daily mode
+- [ ] The Hourly | Daily switch at the top changes the mode
+- [ ] The panels scroll together. A tap selects an hour or a day, and the card at the top shows its values in both units
+- [ ] Back closes the chart view
+
+#### Current conditions and Sky & Air
+
+- [ ] Tiles for temperature, precipitation, wind and gust, pressure, humidity, dew point, sun, moon, declination, air quality, UV index, cloud cover and visibility. A place with no gust data shows `--`
+- [ ] The air quality tile opens the detailed pollutant and pollen breakdown (pollen tier badges)
+- [ ] The UV tile shows the severity tier
+- [ ] Sea: a coastal place shows waves, swell, sea temperature and the next high and low tides. An inland place shows no Sea card
+- [ ] Activities: the card shows the activity indices
+
+#### Alert banner
+
+- [ ] The banner shows when there are alerts, and expands on tap
+- [ ] In Advanced Mode, the app lists the alert sources that failed
+
+### Dual units
 
 - [ ] Every value shows both units. Metric first: temperature °C and °F, wind m/s and mph, pressure hPa and inHg, precipitation mm and in, visibility km and mi
 - [ ] A tap on any dual value (temperature, feels-like, min/max, wind, pressure, dew point, visibility) swaps primary and secondary for all values
@@ -188,39 +205,45 @@ The font button at the left end of the footer shows the font name.
 - [ ] A tap cycles through the 23 pairings. Holding it opens a list
 - [ ] The display font (place name, card values) and the body font (labels, text) both change. All fonts render clearly
 - [ ] Index 0 is the system default. The choice stays after a restart or reload
-- [ ] Web: the fonts load from the app itself (`/fonts/*.css`), with no request to `fonts.googleapis.com`. Pairings 16 to 20 use tabular numbers (`"tnum"`)
+- [ ] Web: the fonts load from the app itself (`/fonts/*.css`), with no request to `fonts.googleapis.com`. Pairings 16 to 20 and 22 use tabular numbers (`"tnum"`)
 
 The list is in `app/src/main/java/orinasa/njarasoa/maripanatokana/ui/theme/AppFonts.kt` (Android) and `web/src/lib/fonts.ts` (web).
 
-### Refresh and Offline
+### Refresh and offline
 
-- [ ] **Pull to refresh**: drag down from the top (web: past about 80 px). An indicator shows. On release, fresh weather loads and a spinner shows during the fetch
-- [ ] **Tap to refresh**: a tap on the update time under the place name refreshes the weather
-- [ ] **Auto-refresh**: when the app resumes (web: when you return to the tab) with data older than 30 minutes, it refreshes by itself and the "Updated at" time changes. (Web: you can lower `STALE_MS` in `src/lib/stores/weather.ts` to test)
-- [ ] **Offline or network error**
-  - [ ] With no connection and no saved forecast, an error screen shows with a retry button that retries the fetch
-  - [ ] With a saved forecast, the last forecast shows with a "refresh failed" line
-  - [ ] When the connection returns, a refresh recovers
+- [ ] Pull to refresh: drag down from the top (web: past about 80 px). An indicator shows. On release, fresh weather loads and a spinner shows during the fetch
+- [ ] Tap to refresh: a tap on the update time under the place name refreshes the weather
+- [ ] Auto-refresh: when the app resumes (web: when you return to the tab) with data older than 30 minutes, it refreshes by itself and the "Updated at" time changes. (Web: you can lower `STALE_MS` in `src/lib/stores/weather.ts` to test)
+
+#### Offline or network error
+
+- [ ] With no connection and no saved forecast, an error screen shows with a retry button that retries the fetch
+- [ ] With a saved forecast, the last forecast shows with a "refresh failed" line
+- [ ] When the connection returns, a refresh recovers
 
 ### Settings and Advanced Mode
 
 The gear icon at the top right is always visible. It opens Settings.
 
 - [ ] With Advanced Mode off, Settings shows the Advanced mode switch, its description and the About row. Web: it also shows the geocoding information
-- [ ] **Activation**: turning "Advanced mode" on shows the Weather source, Alerts and (Android) Location sections. It stays on after a restart or reload
-- [ ] **Deactivation**: turning it off hides the sections, clears a place preview and goes back to the current location. Clearing app data (web: site data) resets it
+- [ ] Activation: turning "Advanced mode" on shows the Weather source, Alerts and (Android) Location sections. It stays on after a restart or reload
+- [ ] Deactivation: turning it off hides the sections, clears a place preview and goes back to the current location. Clearing app data (web: site data) resets it
 - [ ] Search and place previews do not need Advanced Mode. A preview expires after 12 hours
-- [ ] **Weather source**
-  - [ ] Open-Meteo is the default and needs no key
-  - [ ] Pirate Weather shows an API key field. "Test" with a valid key shows success and the weather loads. An invalid key shows an error and the key is not saved
-  - [ ] The choice stays after you close and reopen Settings
-  - [ ] With Open-Meteo, the weather model list shows Automatic (default) and the models. A model with fewer days shows fewer days in the 10-day forecast
-- [ ] **Alerts**
-  - [ ] The master switch turns off all alert fetching
-  - [ ] Each of the 7 sources (NWS, GDACS, MeteoAlarm, JMA, ECCC, BOM, NHC) toggles alone. A disabled source shows no banner, even in a region it covers. The toggles stay after a restart
-- [ ] **Geocoding source** (Android): Nominatim is the default on the F-Droid build, the system geocoder on the standard build. Both return search results. The choice stays
 
-### Stability and Accessibility
+#### Weather source
+
+- [ ] Open-Meteo is the default and needs no key
+- [ ] Pirate Weather shows an API key field. "Test" with a valid key shows success and the weather loads. An invalid key shows an error and the key is not saved
+- [ ] The choice stays after you close and reopen Settings
+- [ ] With Open-Meteo, the weather model list shows Automatic (default) and the models. A model with fewer days shows fewer days in the 10-day forecast
+
+#### Alerts
+
+- [ ] The master switch turns off all alert fetching
+- [ ] Each of the 7 sources (NWS, GDACS, MeteoAlarm, JMA, ECCC, BOM, NHC) toggles alone. A disabled source shows no banner, even in a region it covers. The toggles stay after a restart
+- [ ] Geocoding source (Android): Nominatim is the default on the F-Droid build, the system geocoder on the standard build. Both return search results. The choice stays
+
+### Stability and accessibility
 
 - [ ] No ANR, no crash, no UI freeze in any operation. No memory growth after repeated refreshes
 - [ ] Fast repeated reloads, unit toggles, language cycles and font cycles cause no duplicate API call, wrong value, missing translation or layout break
@@ -233,8 +256,8 @@ The gear icon at the top right is always visible. It opens Settings.
 ### Widgets
 
 Test both widgets, if configured.
-- [ ] **4x1 compact**: shows the current temperature and the place name. Tapping it opens the app. Tapping the time refreshes it
-- [ ] **4x2 detailed**: shows the current conditions and a 3-day forecast. Tapping it opens the app
+- [ ] 4x1 compact: shows the current temperature and the place name. Tapping it opens the app. Tapping the time refreshes it
+- [ ] 4x2 detailed: shows the current conditions and a 3-day forecast. Tapping it opens the app
 - [ ] When alerts are active, a badge on both widgets shows their number
 - [ ] Both widgets update by themselves
 
@@ -248,7 +271,7 @@ Install the same APK on an Android TV device or emulator. Use the remote (D-pad)
 - [ ] A change of units, language or saved places stays after a restart
 - [ ] When you select the app as the screensaver in the system settings, it shows the time and the weather
 
-### Device Matrix
+### Device matrix
 
 | Device | API | Purpose |
 |--------|-----|---------|
@@ -272,7 +295,7 @@ adb logcat | grep "NativeLocation\|PlayLocation\|WeatherRepo\|OpenMeteo\|Weather
 
 ## Web Only
 
-### PWA and Server
+### PWA and server
 
 - [ ] The service worker registers (DevTools, Application, Service Workers)
 - [ ] The manifest is detected (Application, Manifest). Chrome shows "Install app"
@@ -280,10 +303,12 @@ adb logcat | grep "NativeLocation\|PlayLocation\|WeatherRepo\|OpenMeteo\|Weather
 - [ ] The theme color `#0E0B3D` applies to the title bar
 - [ ] `/svelte` gives a 301 redirect to `/` (`src/hooks.server.ts`)
 - [ ] Network tab: JS, CSS and fonts use gzip. Versioned assets have `max-age=31536000`. A repeat visit reuses the cached assets
-- [ ] **iOS install link**
-  - [ ] On iPhone or iPad, in a browser tab, the footer shows "Install" after About. It opens a panel with two steps (Share, then Add to Home Screen) and a Close button. Help has an "Install" section with the same steps
-  - [ ] On other systems, and in the app opened from the Home Screen, neither shows
-  - [ ] Without an iPhone, use an iPhone user agent and touch emulation in DevTools
+
+#### iOS install link
+
+- [ ] On iPhone or iPad, in a browser tab, the footer shows "Install" after About. It opens a panel with two steps (Share, then Add to Home Screen) and a Close button. Help has an "Install" section with the same steps
+- [ ] On other systems, and in the app opened from the Home Screen, neither shows
+- [ ] Without an iPhone, use an iPhone user agent and touch emulation in DevTools
 
 ### Offline (production build)
 
@@ -292,7 +317,7 @@ adb logcat | grep "NativeLocation\|PlayLocation\|WeatherRepo\|OpenMeteo\|Weather
 3. The app shell loads from the cache. The last weather shows, with its real age.
 4. Uncheck "Offline". Pull to refresh or reload. Fresh data loads.
 
-### Responsive Layout
+### Responsive layout
 
 Test at 320 px (small phone), 375 px, 414 px (large phone) and 768 px (tablet portrait) in the DevTools device toolbar.
 - [ ] The hero card scales with no overflow

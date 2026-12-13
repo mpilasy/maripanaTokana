@@ -6,38 +6,15 @@ A hosted copy is at **[maripana.njarasoa.org](https://maripana.njarasoa.org)**.
 
 ## Features
 
-For the full list, see the [main README](../README.md#features). This list gives the web details.
+The web app has the features in the [main README](../README.md#features). Only the web version has these:
 
-- **Weather data** from [Open-Meteo](https://open-meteo.com) (default, no key) or [Pirate Weather](https://pirateweather.net) (your own API key). Air quality and pollen come from the Open-Meteo air-quality API.
-- **One scrolling column**: header, alert banner, main card, hourly forecast (with the minutely nowcast, Open-Meteo only), 10-day forecast, Current conditions, Sun & Air, Sea (when the place has sea data), Activities, and the footer. All cards stay open.
-- **Main card**: the temperature (°C with 1 decimal, °F as a whole number), today's low and high, the rain or snow outlook and the air quality (when it is not good), and 4 hour tiles (+0, +4, +8 and +12 hours).
-- **Forecast tabs**: Conditions, Heat Index and Wind Chill (when they apply), Precipitation, Wind, Pressure, Humidity, UV Index and Air Quality (when there is data). Each tab has a row of cards and a chart.
-- **Chart view** (`ChartView.svelte`): opens from the hourly or the 10-day card; the mode after the title (Hourly or Daily) opens a list to change it. It shows all values in stacked panels.
-- **7 alert sources**: NWS (US), NHC (hurricanes), MeteoAlarm (Europe), JMA (Japan), ECCC (Canada), BOM (Australia) and GDACS (global). See [Alert Proxy Routes](#alert-proxy-routes).
-- **Places**: the search icon in the header opens the search and the list of favorites. Swipe, or tap the arrows, to move between places. A searched place shows for 12 hours. The grid icon opens the location details: the place, the coordinates in degrees, minutes and seconds, and the Plus Code.
-- **Shared places**: the web app takes a place from the `text`, `url`, `q`, `loc` or `title` URL parameter. The manifest `share_target` uses this, so on Android you can share a map link or coordinates to the installed web app.
-- **Settings**: the Advanced Mode switch and the geocoding information. Advanced Mode stays on until you turn it off. It shows the weather-source choice with an API key test, the Open-Meteo model choice, a switch for each alert source, and which alert sources failed. When you turn it off, the app also goes back to your location.
-- **Units, languages and fonts**: tap a value to put the other unit first. Tap the flag or the font name in the footer to change the language or the font, or hold it to pick from a list. On the first visit, the app uses the browser language when it has it, else English. Times follow the 24-hour or 12-hour clock of the browser region. The fonts are self-hosted in `static/fonts`.
-- **Share**: each card has a share button. `html2canvas` makes a PNG of the card, and the Web Share API shares it. If the browser cannot share files, the PNG is downloaded.
-- **Refresh**: pull down, or tap the update time. The app also refreshes when the tab becomes visible and the data is more than 30 minutes old.
-- **Offline**: the last forecast is saved in `localStorage` (`weatherSnapshot.ts`), and the service worker keeps the last API responses. Without a connection, the app shows them with their real age.
-- **Help and About pages**, opened from the footer. About has the version, the hash and the commit time, and opens the Licenses page: the credits, with the licence texts in `static/licenses/` (written by `scripts/web_third_party_licenses.py`).
-- **Install on iPhone and iPad**: iOS browsers never offer to install a web app. So on iOS, when the app is not open from the Home Screen, the footer has an Install link. It opens a panel with the two steps (Share, then Add to Home Screen), and Help has the same steps (`installHint.ts`, `InstallDialog.svelte`).
-- **Error screen in two languages**: when the browser language is different from the app language, the error screen shows both.
+- An Install link on iPhone and iPad. iOS browsers never offer to install a web app, so the footer shows the two steps (Share, then Add to Home Screen) when the app is not open from the Home Screen.
+- Shared places come in as URL parameters (`text`, `url`, `q`, `loc` or `title`). The manifest `share_target` uses them, so on Android you can share a map link to the installed web app.
+- The last forecast stays in `localStorage`, and the service worker keeps the last API responses. Offline, the app shows them with their real age.
+- If the browser cannot share files, a shared card is downloaded as a PNG.
+- The fonts are served by the app itself, from `static/fonts`.
 
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Framework | SvelteKit 3.1 and Svelte 5.57 (runes) |
-| Language | TypeScript 6.0 |
-| Build tool | Vite 8.3 |
-| Adapter | `@sveltejs/adapter-node` 6.0 |
-| Tests | Vitest 5.0 |
-| i18n | `svelte-i18n` 4 |
-| Screenshots | `html2canvas` 1.4 |
-| Runtime | Node 24 |
-| Geocoding | Open-Meteo geocoding first, Nominatim as fallback and for reverse geocoding |
+The widgets, the TV screens and the choice of geocoder are Android only.
 
 ## Build and Run
 
@@ -50,7 +27,7 @@ npm run check        # Type-check with svelte-check
 npm test             # Unit tests (Vitest)
 ```
 
-The build makes a Node.js server (adapter-node). Run it with:
+The build makes a Node.js server (adapter-node). The dependency versions are in `package.json`. Run the server with:
 
 ```bash
 node build/index.js            # Port 3000
@@ -78,7 +55,7 @@ docker-compose.yml  # Container and port
 .dockerignore       # Excludes node_modules, .git, build, .svelte-kit
 ```
 
-### Alert Proxy Routes
+### Alert proxy routes
 
 Four alert sources do not send `Access-Control-Allow-Origin` headers, so the browser cannot call them. SvelteKit server routes call them instead:
 
@@ -98,7 +75,7 @@ NWS, GDACS and JMA send CORS headers, so the browser calls them directly.
 - `vite.config.ts` sets a Content Security Policy in report-only mode. Reports go to `/api/csp-report`.
 - `src/hooks.server.ts` sets `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (location for this site only) and `X-Frame-Options: DENY`. It does not show server error details.
 
-### Service Worker
+### Service worker
 
 `src/service-worker/index.ts` caches nothing at install. It caches at run time:
 - Open-Meteo forecast and air-quality calls and Nominatim calls: network first, then the cache. Each cached response has its cache time, so the app can show the real age of the data.
@@ -142,7 +119,7 @@ Unit tests are next to the code, as `*.test.ts` files.
 
 The texts are in `shared/i18n/locales/*.json`, which both platforms use. `src/lib/i18n/locales` is a symlink to that folder. When the web app loads a language, it adds the keys under `web_only` and drops the keys under `android_only` (`flattenForWeb` in `src/lib/i18n/index.ts`). After a change, run `node scripts/check_i18n_parity.js` from the repository root.
 
-| Language | Tag | Native Digits | Decimal Sep |
+| Language | Tag | Digits | Decimal separator |
 |----------|-----|---------------|-------------|
 | Malagasy | mg | — | `,` |
 | Arabic | ar | Eastern Arabic (٠١٢٣٤٥٦٧٨٩) | `٫` |
@@ -155,7 +132,7 @@ The texts are in `shared/i18n/locales/*.json`, which both platforms use. `src/li
 
 All number formatting uses ASCII digits. `localizeDigits()` changes them to native digits for display, as the Android app does.
 
-## Font Pairings
+## Font pairings
 
 | # | Name | Display Font | Body Font |
 |---|------|-------------|-----------|
@@ -183,7 +160,7 @@ All number formatting uses ASCII digits. `localizeDigits()` changes them to nati
 | 21 | Roboto + Lora | system-ui | Lora |
 | 22 | Allo | Allo | Allo |
 
-Pairings 16 to 20 use `font-feature-settings: "tnum"` (tabular numbers) for the body font.
+Pairings 16 to 20 and 22 use tabular numbers (`font-feature-settings: "tnum"`) in the body font.
 
 ## Documentation
 

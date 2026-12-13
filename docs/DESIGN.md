@@ -1,41 +1,39 @@
-# maripànaTokana - Design & Implementation Guide
+# maripànaTokana: design and implementation guide
 
-**maripànaTokana** (Malagasy for "a single thermometer") is a weather app for Android phones, Android TV and the web. The platforms have the same features, and the same structure and names. This guide covers all of them. A line that starts with "Android:" or "Web:" is true for one platform only.
+**maripànaTokana** (Malagasy for "a single thermometer") is a weather app for Android phones, Android TV and the web. The platforms have the same features, and also the same structure and names: a port or a fix in one platform then maps file by file to the other. This guide covers all of them. A line that starts with "Android:" or "Web:" is true for one platform only.
 
-- **Android**: Kotlin and Jetpack Compose, in `app/`. One APK has the phone screens (`MainActivity`) and the TV screens (`TvActivity`, started by a TV launcher). Wear OS and Android Auto are not supported.
-- **Web**: a PWA built with SvelteKit and Svelte 5, in `web/`.
+Android: Kotlin and Jetpack Compose, in `app/`. One APK has the phone screens (`MainActivity`), the TV screens (`TvActivity`, which a TV launcher starts) and two Glance home-screen widgets, 4x1 and 4x2.
 
-The app shows current conditions, an hourly forecast, a 10-day forecast, the sun, moon and sea, and saved places. Both forecasts have the same tabs (Conditions, Heat index and Wind chill when they apply, Precipitation, Wind, Pressure, Humidity, UV, and Air quality). Each tab shows a row of cards and a trend chart. A chart view shows up to 240 hours, or the days, in stacked panels. The app also has Help and About pages. Every measurement shows metric and imperial units together.
+Web: a PWA built with SvelteKit and Svelte 5, in `web/`.
 
-Android only: two Glance home-screen widgets, 4x1 and 4x2.
+The app shows current conditions, an hourly forecast, a 10-day forecast, the sun, moon and sea, and saved places. Both forecasts have the same tabs, and each tab shows a row of cards and a trend chart. A chart view shows all measurements at once, for up to 240 hours or for each day. The app also has Help and About pages. Every measurement shows metric and imperial units together.
 
 ---
 
-## Table of Contents
+## Table of contents
 
-1. [Technology Stack](#1-technology-stack)
-2. [Project Structure](#2-project-structure)
-3. [Architecture Overview](#3-architecture-overview)
-4. [App Startup & Location Flow](#4-app-startup--location-flow)
-5. [Domain Models](#5-domain-models)
-6. [Data Layer (API & Repositories)](#6-data-layer-api--repositories)
-7. [Dependency Injection & State](#7-dependency-injection--state)
-8. [UI Layer & Free-Scroll Layout](#8-ui-layer--free-scroll-layout)
+1. [Technology stack](#1-technology-stack)
+2. [Project structure](#2-project-structure)
+3. [Architecture overview](#3-architecture-overview)
+4. [App startup and location flow](#4-app-startup-and-location-flow)
+5. [Domain models](#5-domain-models)
+6. [Data layer (APIs and repositories)](#6-data-layer-apis-and-repositories)
+7. [Dependency injection and state](#7-dependency-injection-and-state)
+8. [UI layer and free-scroll layout](#8-ui-layer-and-free-scroll-layout)
 9. [Internationalization (i18n)](#9-internationalization-i18n)
-10. [Font System](#10-font-system)
+10. [Font system](#10-font-system)
 11. [Widgets (Android)](#11-widgets-android)
-12. [Advanced Mode](#12-advanced-mode)
-13. [Settings & Pluggable Data Sources](#13-settings--pluggable-data-sources)
-14. [Weather Alerts](#14-weather-alerts)
-15. [Build Flavors (Android)](#15-build-flavors-android)
-16. [Build Configuration](#16-build-configuration)
-17. [Signing & Release](#17-signing--release)
-18. [Key Design Decisions](#18-key-design-decisions)
-19. [Web Server, Service Worker & Deployment](#19-web-server-service-worker--deployment)
+12. [Advanced mode](#12-advanced-mode)
+13. [Settings and pluggable data sources](#13-settings-and-pluggable-data-sources)
+14. [Weather alerts](#14-weather-alerts)
+15. [Build flavors (Android)](#15-build-flavors-android)
+16. [Build configuration](#16-build-configuration)
+17. [Signing and release](#17-signing-and-release)
+18. [Web server, service worker and deployment](#18-web-server-service-worker-and-deployment)
 
 ---
 
-## 1. Technology Stack
+## 1. Technology stack
 
 | Component | Android | Web |
 |-----------|---------|-----|
@@ -46,19 +44,19 @@ Android only: two Glance home-screen widgets, 4x1 and 4x2.
 | Dependency injection | Hilt 2.60.1 | none (Svelte stores) |
 | Networking | Retrofit 2.11.0 + OkHttp 4.12.0 | `fetch` with a timeout helper (`api/http.ts`) |
 | Serialization | Kotlinx Serialization 1.12.0 | JSON |
-| Location | Play Services 21.4.0 (Standard) / LocationManager (F-Droid) | `navigator.geolocation` |
+| Location | Play Services 21.4.0 (standard flavor) / `LocationManager` (F-Droid flavor) | `navigator.geolocation` |
 | Background work | WorkManager 2.12.0 | none |
-| Permissions | Accompanist Permissions 0.37.3 (Standard) | browser prompt |
+| Permissions | Accompanist Permissions 0.37.3 (standard flavor) | browser prompt |
 | i18n | generated `strings.xml` | `svelte-i18n` |
 | Screenshots | `combineBitmaps` | `html2canvas` |
 | Hosting | APK | `adapter-node` (`build/index.js`) |
 | SDK | Min API 24, compile API 37, target API 36 | |
 
-**Weather API:** [Open-Meteo](https://open-meteo.com) (default, no API key) and [Pirate Weather](https://pirateweather.net) (optional, the user enters their own API key). Both platforms call them from the client.
+The weather comes from [Open-Meteo](https://open-meteo.com) (the default, with no API key) or [Pirate Weather](https://pirateweather.net) (optional, with the user's own API key). Both platforms call these APIs from the client.
 
 ---
 
-## 2. Project Structure
+## 2. Project structure
 
 Both platforms use the same names. The table shows the main parts only.
 
@@ -83,7 +81,7 @@ Web: `lib/actions/` has the Svelte actions (`longPress`, `dragScroll`). `lib/sha
 
 ---
 
-## 3. Architecture Overview
+## 3. Architecture overview
 
 Both platforms have the same layers. Data flows one way: the UI observes state, the state holder calls the data layer, and the data layer calls APIs or local caches.
 
@@ -97,265 +95,343 @@ Both platforms have the same layers. Data flows one way: the UI observes state, 
 
 ---
 
-## 4. App Startup & Location Flow
+## 4. App startup and location flow
 
-### 4.1 Saved Locations & Current Location Navigation
-- **Current Location**: the device position. Android: `LocationProvider` (Play Services or `LocationManager`). Web: `navigator.geolocation`.
-- **Search and preview**: `SavedLocationsDialog` is the place search. A picked result shows as a preview for 12 hours (web: `locationOverride` in `stores/savedLocations.ts`). When no weather is on screen (for example, without location access), a picked result is saved directly.
-- **Saved Favorites**: the empty heart in the header saves a preview. The full heart removes a saved place. Holding the place name renames it (`RenameLocationDialog`). There is no reorder. Web: the list is in `localStorage`.
-- **Header Navigation**: the header actions are search, then heart and pin (only for a saved place or a preview; the pin goes back to the current location), then the settings gear. Under the header, a pager row has arrows and dots. Swipe (web: more than 80 px, not on the forecast strips), or tap the arrows, to cycle between Current Location and saved places. Holding an arrow opens a list of all places.
-- **Shared places**: both platforms open a shared place as a preview. Android: `geo:` links, map links (Google, OpenStreetMap, Apple) and coordinates shared as text (`ACTION_SEND`, `SharedLocationParser`). Web: the manifest `share_target` and the `text`, `url`, `title`, `q` and `loc` URL parameters (`WeatherScreen.svelte`, `sharedLocationParser.ts`). Plus Codes are also accepted.
+### 4.1 Saved places and the current location
 
-### 4.2 Fetch Sequence
+The current location is the device position. Android gets it from `LocationProvider`, which uses Play Services or `LocationManager` according to the flavor. The web uses `navigator.geolocation`.
+
+`SavedLocationsDialog` is the place search. A picked result shows as a preview for 12 hours (web: `locationOverride` in `stores/savedLocations.ts`). If no weather is on screen, for example without location access, the app saves the picked result directly.
+
+The empty heart in the header saves the preview as a favorite, and the full heart removes the favorite. To rename a favorite, the user holds its name (`RenameLocationDialog`). Web: the favorites are in `localStorage`.
+
+A tap on the place name, or on the arrow before it, opens the list of places. The current location comes first, then the favorites, nearest first, each with its distance. A pencil in the list renames a favorite. The pin in the header goes back to the current location.
+
+A shared place opens as a preview on both platforms, and a Plus Code works too.
+- Android: `geo:` links, map links (Google, OpenStreetMap, Apple) and coordinates shared as text (`ACTION_SEND`, `SharedLocationParser`).
+- Web: the manifest `share_target`, and the `text`, `url`, `title`, `q` and `loc` URL parameters (`WeatherScreen.svelte`, `sharedLocationParser.ts`).
+
+### 4.2 Fetch sequence
 1. The last saved weather for the place shows at once. Android: `WeatherCache` (one JSON file per place). Web: `weatherSnapshot.ts` (`weather_snapshot_v2`, also for offline use).
 2. The weather, the air quality (Open-Meteo only), the place name and the country load at the same time.
 3. The alerts load after the weather shows, and merge in when they come. Results for other coordinates are dropped.
 
-Android: the device fix has two steps. `getLastLocation()` returns the cached position at once. `getFreshLocation()` gets a new position in the background. If the position moved more than 5 km, or step 1 gave nothing, the weather loads again. The whole fetch has a 45-second timeout.
+Android: the device fix has two steps. `getLastLocation()` returns the cached position at once, and `getFreshLocation()` gets a new position in the background. The weather loads again if the position moved more than 5 km or step 1 gave nothing. The whole fetch has a 45-second timeout.
 
-Web: the app loads the location again when it moves more than 0.045° (about 5 km). Timeouts: geolocation 15 s, Nominatim 10 s. If the service worker answers with an old cached response, the app marks the data as stale and shows the "refresh failed" line with the offline reason.
+Web: the app loads the location again when it moves more than 0.045° (about 5 km). Geolocation has a 15-second timeout and Nominatim a 10-second timeout. If the service worker answers with an old cached response, the app marks the data as stale and shows the "refresh failed" line with the offline reason.
 
-**Old fix**: a fix keeps its time. A fix is old when it is more than 30 minutes old, or when the fresh request failed and the cached fix is used (Android: `LocationFix`, `fallback`; web: `cached_location` in `localStorage` and the `lastKnownLocation` store). When the shown weather is for the device location and its fix is old, the header shows "Using last known location · 14:05" under the place (the fix time, in the format of the "Updated" line). The TV home shows the same line. Saved places and previews do not show it.
+The weather loads again on pull to refresh, on a tap on the update time, or when the user comes back to the app after 30 minutes (Android: `refreshIfStale` on resume; web: when the tab becomes visible).
 
-**Refresh**: pull to refresh, tap the update time, or come back to the app (web: make the tab visible) after 30 minutes (Android: `refreshIfStale` on resume).
+### 4.3 Old location fix
+
+A fix keeps its time. It is old when it is more than 30 minutes old, or when the fresh request failed and the app uses the cached fix (Android: `LocationFix.fallback`; web: `cached_location` in `localStorage` and the `lastKnownLocation` store). If the weather on screen is for an old device fix, the header shows "Using last known location · 14:05" under the place. The time is the fix time, in the format of the "Updated" line. The TV home shows the same line. Saved places and previews never show it.
 
 ---
 
-## 5. Domain Models
+## 5. Domain models
 
-The four measurement models (`Temperature`, `WindSpeed`, `Pressure`, `Precipitation`) store canonical units (Celsius, m/s, hPa, mm) and derive display values on demand. `displayDual(metricPrimary)` returns the `(primary, secondary)` strings. Android: `@JvmInline value class`, so the compiler stops type mixing and there is no allocation cost. Web: immutable objects in `lib/domain/`. A change to one platform's model needs the same change on the other.
+The four measurement models (`Temperature`, `WindSpeed`, `Pressure`, `Precipitation`) store canonical units (Celsius, m/s, hPa, mm) and derive the display values on demand, so unit conversion lives in one place. `displayDual(metricPrimary)` returns the `(primary, secondary)` strings. Android uses `@JvmInline value class`: the compiler stops type mixing, and the wrapper costs no allocation. The web uses immutable objects in `lib/domain/`. A change to a model on one platform needs the same change on the other.
 
-**Air quality** (`AirQualityIndex.kt`, `HourlyAirQuality.kt`, `DailyAirQuality.kt`; web `airQuality.ts`, `dailyAirQuality.ts`):
-- The app holds the US AQI and the European AQI from Open-Meteo (`us_aqi`, `european_aqi`) and maps them to 5 tiers: Good, Moderate, Unhealthy, Very Unhealthy and Hazardous. The app does not calculate the index. The primary standard (EU or US) depends on the country.
+The air-quality models are `AirQualityIndex.kt`, `HourlyAirQuality.kt` and `DailyAirQuality.kt` (web `airQuality.ts`, `dailyAirQuality.ts`).
+- The app takes the US AQI and the European AQI from Open-Meteo (`us_aqi`, `european_aqi`). It does not calculate the index. It maps each index to 5 tiers: Good, Moderate, Unhealthy, Very Unhealthy and Hazardous. The country decides which standard (EU or US) comes first.
 - Pollutants: PM2.5, PM10, NO2, O3, SO2, CO, ammonia and dust.
-- Pollen: Alder, Birch, Grass, Mugwort, Olive and Ragweed. The 6 types share one risk scale (web `pollenTierFor`).
-- `HourlyAirQuality` feeds the Air quality tabs. The daily value is the worst AQI of the day. A future day with less than 6 hours of data has no value. Today needs only 1 hour.
+- Pollen: alder, birch, grass, mugwort, olive and ragweed. The 6 types share one risk scale (`pollenTierFor`).
+- `HourlyAirQuality` feeds the Air quality tabs. The daily value is the worst AQI of the day. A future day needs at least 6 hours of data to have a value; today needs only 1 hour.
 
-**`WeatherData`** (`WeatherData.kt`, web `weatherData.ts`) is the complete snapshot: current conditions, official alerts (7 sources), the next 24 hours, the 15-minute precipitation nowcast (`minutelyForecast`), 10 days, the AQI and the hourly AQI forecast, the UV index, and sunrise and sunset. `chartHourly` (`ChartHour`) holds up to 240 hours for the chart view. Other models: `ThermalIndices` (heat index and wind chill), `Normals` and `ForecastChanges`, `Moon` and `Seasons`, `SeaConditions`, `ActivityIndices` (`fromWeatherData()`), `WeatherAlert`, `SavedLocation`, and `AppSettings` (web: `preferences.ts`).
+`WeatherData` (`WeatherData.kt`, web `weatherData.ts`) is the complete snapshot for one place. It holds:
+- the current conditions, the UV index, and sunrise and sunset;
+- the next 24 hours, the 15-minute precipitation nowcast (`minutelyForecast`) and 10 days;
+- `chartHourly` (`ChartHour`): up to 240 hours for the chart view;
+- the AQI and the hourly AQI forecast;
+- the official alerts from the 7 sources.
 
----
-
-## 6. Data Layer (API & Repositories)
-
-- **Weather Forecast** (`OpenMeteoApiService.kt`, `openMeteo.ts`): requests current, hourly, 15-minute precipitation and daily variables with `forecast_days=11`. The extra day makes sure the chart view has 240 hours. The mapper keeps 10 days and the next 24 hours.
-- **Air Quality & Pollen** (`OpenMeteoAirQualityApiService.kt`, `openMeteoAirQuality.ts`): current AQI, per-pollutant values, CAMS pollen, and the hourly AQI forecast (`forecast_days=5`, which feeds the 10-day forecast).
-- **Sea** (`OpenMeteoMarineApiService.kt`, `openMeteoMarine.ts`): waves, swell, sea temperature and the sea level for the tides. An inland place gets no sea data, and the Sea card does not show.
-- **Normals** (`OpenMeteoArchiveApiService.kt`, `openMeteoArchive.ts`): past weather (ERA5) for the normal highs and lows. Android: `NormalsCache.kt` keeps them for each place for 30 days. Old forecasts are kept to find what changed since yesterday (Android `ForecastSnapshotStore.kt`, web `forecastHistory.ts`).
-- **Pirate Weather** has no air quality, so the Air quality tabs do not show with that source.
-- **Geocoding**: place search uses the Open-Meteo Geocoding API first, with Nominatim as fallback. Nominatim also does the reverse lookup. Place names are split into a primary city name and region or country subtext. The location details card shows the coordinates in DMS and decimal, and the Plus Code. Android: the user picks the System Geocoder or Nominatim in Settings (Advanced Mode). The default is the System Geocoder in the standard flavor and Nominatim in the F-Droid flavor.
-- **Network** (Android): all services share one OkHttp client with a 10 MB HTTP cache (`cacheDir/http`) and a 40-second call timeout.
-- **Nominatim policy** (Android): `RateLimitedNominatimApiService` sends one request at a time, at most one per second, and keeps the last 32 reverse results by coordinates and language. One refresh asks for the same place up to 3 times (name, Latin-letter name, country for alerts).
+Other models are `ThermalIndices` (heat index and wind chill), `Normals`, `ForecastChanges`, `Moon`, `Seasons`, `SeaConditions`, `ActivityIndices` (`fromWeatherData()`), `WeatherAlert`, `SavedLocation` and `AppSettings` (web: `preferences.ts`).
 
 ---
 
-## 7. Dependency Injection & State
+## 6. Data layer (APIs and repositories)
 
-Android: Hilt injects singletons and repositories through `di/NetworkModule.kt`, `di/CommonLocationModule.kt` (binds `LocationRepository`) and `di/RepositoryModule.kt`. The flavor `LocationModule.kt` files in `app/src/standard/` and `app/src/fdroid/` bind the `LocationProvider`, and their `LocationBindingModule` binds the `PermissionHandler`.
+The app uses four Open-Meteo APIs:
+- The forecast API (`OpenMeteoApiService.kt`, `openMeteo.ts`) gives the current, hourly, 15-minute precipitation and daily values. The request asks for `forecast_days=11`, so that the chart view always has 240 hours. The mapper keeps 10 days and the next 24 hours.
+- The air-quality API (`OpenMeteoAirQualityApiService.kt`, `openMeteoAirQuality.ts`) gives the current AQI, the value of each pollutant, the CAMS pollen, and the hourly AQI forecast. It asks for `forecast_days=5`; these days feed the 10-day forecast.
+- The marine API (`OpenMeteoMarineApiService.kt`, `openMeteoMarine.ts`) gives the waves, the swell, the sea temperature and the sea level for the tides. An inland place gets no sea data, and the Sea card does not show.
+- The archive API (`OpenMeteoArchiveApiService.kt`, `openMeteoArchive.ts`) gives past weather (ERA5) for the normal highs and lows. Android: `NormalsCache.kt` keeps the normals of each place for 30 days.
 
-Web: Svelte stores in `lib/stores/` drive the state, and most persist in `localStorage`.
+The app also keeps old forecasts to find what changed since yesterday (Android `ForecastSnapshotStore.kt`, web `forecastHistory.ts`).
+
+Pirate Weather has no air quality, so the Air quality tabs do not show with that source.
+
+Place search uses the Open-Meteo Geocoding API first, with Nominatim as fallback. Nominatim also does the reverse lookup. A place name splits into a primary city name and a subtext with the region or country. The location details card shows the coordinates in DMS and decimal, and the Plus Code. Android: in Settings (Advanced mode), the user picks the system geocoder or Nominatim. The standard flavor uses the system geocoder by default, and the F-Droid flavor uses Nominatim.
+
+Android: all services share one OkHttp client with a 10 MB HTTP cache (`cacheDir/http`) and a 40-second call timeout. To obey the Nominatim usage policy, `RateLimitedNominatimApiService` sends one request at a time, at most one each second. It keeps the last 32 reverse results by coordinates and language, because one refresh asks for the same place up to 3 times (name, name in Latin letters, country for the alerts).
+
+---
+
+## 7. Dependency injection and state
+
+Android: Hilt injects singletons and repositories through `di/NetworkModule.kt`, `di/CommonLocationModule.kt` (binds `LocationRepository`) and `di/RepositoryModule.kt`. In each flavor (`app/src/standard/`, `app/src/fdroid/`), `LocationModule.kt` binds the `LocationProvider`, and its `LocationBindingModule` binds the `PermissionHandler`.
+
+Web: Svelte stores in `lib/stores/` hold the state, and most of them persist in `localStorage`.
 - `weather.ts`: the state (`loading`, `success`, `error`) and the refresh.
 - `savedLocations.ts`: the favorites, the active place and the dialog visibility.
 - `preferences.ts`: `metricPrimary`, `fontIndex`, `localeIndex`, the weather source and model, the API key and the alert switches.
-- `advancedMode.ts`: the Advanced Mode switch (`advanced_mode_enabled`).
+- `advancedMode.ts`: the Advanced mode switch (`advanced_mode_enabled`).
 - `weatherSnapshot.ts`: the last weather for each place.
 
 ---
 
-## 8. UI Layer & Free-Scroll Layout
+## 8. UI layer and free-scroll layout
 
 This section describes the phone and web screens. The chart view is in 8.5 and the TV screens are in 8.6.
 
-All cards are always open. They sit in one scrolling column (Android `WeatherContent.kt`, web `WeatherScreen.svelte`). The UI has no accordion and no snap paging. The header and the pager row are fixed at the top, and the column scrolls under them with a fade at its top edge. The footer is fixed at the bottom. Android: sizes scale with the screen width (`LocalScale`: 1, 0.8 or 0.7).
+All cards are always open, in one scrolling column (Android `WeatherContent.kt`, web `WeatherScreen.svelte`). The project owner wants the main card on top and every card open, so do not add an accordion or snap pages. The header stays at the top, and the column scrolls under it with a fade at its top edge. The footer is at the bottom (see 8.3). Android: sizes scale with the screen width (`LocalScale`: 1, 0.8 or 0.7).
 
-The background is a navy gradient (`#0E0B3D` to `#1A1565`) with the Blue Marble image at 12% opacity. The cards use glass surfaces on a dark scheme. Android: `ui/theme/Color.kt`. Web: the CSS tokens in `+layout.svelte` (`--surface-section`, `--surface-tile`, `--surface-tile-highlight`, `--hairline`, `--hero-gradient`) with the same values. The hero gradient is diagonal (`160deg`) on the web and vertical on Android.
+The background is a navy gradient (`#0E0B3D` to `#1A1565`) with the Blue Marble image at 12% opacity. The cards use glass surfaces on a dark scheme. Android keeps the colours in `ui/theme/Color.kt`. The web has the same values in CSS tokens in `+layout.svelte` (`--surface-section`, `--surface-tile`, `--surface-tile-highlight`, `--hairline`, `--hero-gradient`). The hero gradient is diagonal (`160deg`) on the web and vertical on Android.
 
-Web: the header is inline in `WeatherScreen.svelte`. The other components are in `lib/components/` with the same names as on Android (`HeroCard`, `HourlyForecast`, `DailyForecast`, `CurrentConditions`, `SeaCard`, `ActivitiesCard`, `ChartView`, `Footer`, and so on).
+Web: the header is inline in `WeatherScreen.svelte`. The other components are in `lib/components/`, with the same names as on Android (`HeroCard`, `HourlyForecast`, `DailyForecast`, `CurrentConditions`, `SeaCard`, `ActivitiesCard`, `ChartView`, `Footer` and others).
 
-### 8.1 Header Location Switcher
-The top header provides instant location control:
-- Location name + region subtext. An icon switches a name in another script to Latin letters.
-- For a place in another time zone, a chip shows its local time.
-- The grid icon opens the location details card: place, DMS and decimal coordinates, Plus Code. Tap a line to open a map; hold a line to copy it.
-- The "Updated" line: tap it to refresh. When a refresh fails, a red line gives the reason.
-- Search, heart, pin and settings actions, and the pager row (see 4.1).
-- After a few seconds without scrolling, the header folds to the name line (`IdleChrome`). Its actions are then refresh, and search (at the current location) or the pin (at a saved place or a preview); settings is not there. A scroll opens the header again.
+### 8.1 Header location switcher
+The header shows:
+- The place name with the region under it. An icon changes a name in another script to Latin letters.
+- A chip with the local time, if the place is in another time zone.
+- A grid icon that opens the location details card: place, DMS and decimal coordinates, and Plus Code. A tap on a line opens a map, and holding a line copies it.
+- The "Updated" line. A tap on it refreshes. If a refresh fails, a red line gives the reason.
+- The actions: search, then the heart and the pin (for a saved place or a preview only), then the settings gear (see 4.1).
+
+After 3 seconds without a scroll (`CHROME_IDLE_MS`), the header folds to the name line and the footer hides (`IdleChrome`, web `idleChrome.ts`). A scroll opens them again. An open dialog or a screen reader stops the fold. The folded header has two actions: refresh, and then search (at the current location) or the pin (at a saved place or a preview).
 
 ### 8.2 States
-- **Loading**: "Where are we?" cycles through the 8 languages, with a seconds counter.
-- **Permission and error screens**: the text shows in the app language and, when different, in the phone language. They offer "Choose a place" and "Open Settings".
-- **Refresh**: pull to refresh, tap the update time, or come back to the app after 30 minutes (`refreshIfStale` on resume).
+While the app waits for the location, "Where are we?" cycles through the 8 languages, with a seconds counter.
 
-### 8.3 Shared Places
-Both platforms open a shared place as a preview (see 4.1).
+The permission and error screens show their text in the app language, and also in the phone language if it is different. They offer "Choose a place" and "Open Settings".
 
-### 8.4 Card Order
-`WeatherContent.kt` shows the cards in this order:
-1. **Alert banner and hero card**: The banner shows official alerts when any exist. The hero card shows the weather icon and description, the temperature (one decimal in Celsius), the low and high, and a share button. A side column shows the rain or snow outlook (`PrecipOutlook`, web `precipOutlook`): rain or snow now comes from the nowcast value that covers the current time, as on the nowcast card; a start or stop inside the nowcast has its time to the minute; past the nowcast, the hourly weather codes decide. It also shows the US and EU AQI when air quality is not good. Under these, four hour tiles show the weather at +0, +4, +8, and +12 hours.
-2. **Hourly forecast**: The title row has a button that opens the chart view (8.5). The nowcast card (`NowcastCard`) shows first, only when the source is Open-Meteo and rain or snow comes in the next 2 hours. Tabs follow (`ForecastTabs`): Conditions, Heat index and Wind chill (each only when an hour has it), Precipitation, Wind, Pressure, Humidity, UV, and Air quality. Each tab shows a row of cards that scrolls sideways, with a chart that scrolls with it (`ChartScrub`): `TemperatureChart` (hourly) or `DailyTemperatureChart` (daily) for Conditions, and `OverviewChart` for the other tabs. The Air quality tab shows only when air quality data exists. The hourly list has the next 24 hours.
-3. **10-day forecast**: The title row has a button that opens the chart view in the daily mode (8.5). It has the same tabs as the hourly forecast. A block on top (`ForecastChangesBlock`) lists up to 4 changes since yesterday's forecast. The cards and the daily temperature chart show the normal highs and lows.
-4. **Current conditions**: 6 tiles: temperature with feels-like, precipitation with cloud cover (the rain or snow now; with both, the snow and a line for the rain; the icon is the weather code's when it tells the kind, such as sleet, freezing rain or hail, `precipIconCode`), wind with compass, gust, pressure with gauge, and humidity with dew point.
-5. **Sun & Air**: the sun tile (arc with the length of the day, sunrise and sunset, and the noon sun from overhead today and in a year), the moon tile (arc, phase, rise and set, next new or full moon), the declination tile (dial from 23° S to 23° N, days to the next solstice or equinox), air quality with a dial, UV with a dial, cloud cover, and visibility. The air-quality tile opens `AirQualityDetailDialog` (pollutants and pollen).
-6. **Sea** (only when the place has sea data): waves, swell, sea temperature, and the next high and low tides, with a note that the values are estimates.
-7. **Activities** (`ActivitiesCard`): Ratings for running, laundry, UV safety, skin comfort, car washing and driving (`ActivityIndices`, web `activityIndices.ts`). Skin comfort: the dew point (below 5, -2 and -10 °C) or a humidity below 35 or 25 %. Car washing: rain or snow now, frost, or a wet day (50 % or 1 mm) today or tomorrow is poor; a wet day after tomorrow, or 30 % tomorrow, is fair. Driving: from the WMO code (freezing rain, heavy snow or hail; snow, fog or heavy rain; light rain), the visibility (200 m, 1 km, 5 km), the gusts (25, 17, 12 m/s) and rain at 1 °C or less. The other ratings use the current weather.
+### 8.3 Footer, language button and sharing
+The footer is outside the scrolling column and is always left-to-right. It has the display font name (a tap changes the font), the Help and About links, the version line (`v{version} • #{git hash} • {build time}`) and the language flag (a tap changes the language). Web: the footer also stays in view while the mouse is near the bottom edge or the footer has focus. On iOS only, it has an Install link (`InstallDialog`: Share, then Add to Home Screen).
 
-The hero card also shows the largest change of the temperature in the next 6 hours, when it is over 5 °C (9 °F) whatever unit shows first (`TemperatureTrend`), and, when the high differs from the 10-year normal by 2 °C or more, today's high against the normal (`HighVsNormal`). The four hour tiles show the temperature in colour and the chance of rain.
+The chart view, Settings, Help and About show the language flag in a round button over the bottom right corner (`FloatingLanguageButton`, web `SettingsPage.svelte`). It stays on the right in every text direction, as in the footer. A tap shows the next language, and holding the button or its arrow lists all of them. The button takes no height from the page. Instead, the page keeps empty space under its content, so the end of the page can scroll out from under the button.
 
-### 8.5 Chart View
-`ui/mobile/weather/chart/ChartViewScreen.kt`. The chart button in the hourly forecast card opens it in the hourly mode, and the one in the 10-day forecast card opens it in the daily mode (`ChartViewMode`); Back closes it. Under the place name, the title is followed by the mode (Hourly or Daily) with an arrow: a tap opens a list under it to change the mode (`ModeDropdown`). The hourly mode shows up to 240 hours (10 days) in stacked panels that scroll sideways together, and opens at the current hour. The daily mode shows one point for each day of the daily forecast in the same panels, all in the width: the high and low, the daily totals, highest and mean values, and the highest hourly gust and air quality of each day (`chartDays`, `chartDayMaxIndex`); a tap selects a day. The panels, from top to bottom, are a time axis with weather icons, temperature (with dew point, heat index and wind chill), precipitation (with the chance of rain), wind (with gusts and direction arrows), pressure, humidity, and UV index with the air quality as a dashed line on its own scale (only when an hour has a UV index or air quality). A card at the top shows the values of the selected hour or day in both units; a tap changes the units. The title and the card stay in view, and only the panels under them scroll (web: `SettingsPage` with `pinned`). Its Wind Chill or Heat Index tile (only when an hour or day has one; named after the index of the selected hour, else the first one of the view) shows the index in the colour of its line, the same values as the lines (in the daily mode, from the day's high or low); a day with both shows the heat index. The values are 13 sp, or 12, 11 or 10 sp when one does not fit its tile on one line (`VALUE_SIZES`); the size only goes down while the card shows the same tiles. One finger scrolls the hours, and a tap moves the hour under it to the selection line. The data comes from `WeatherData.chartHourly` (`ChartHour`). `ui/chart/ChartStyle.kt` holds the colours and line styles that the main-page charts and the TV charts also use. The web has the same view in `ChartView.svelte`.
+Each card has a share button. The shared image has the header, the card, and a footer with the app version and the web address (Android `combineBitmaps`, web `share.ts`; see 18.3).
+
+### 8.4 Card order
+`WeatherContent.kt` (web `WeatherScreen.svelte`) shows the cards in this order:
+
+1. Alert banner and hero card. The banner shows when official alerts exist. The hero card shows the weather icon and description, the temperature (one decimal in Celsius), the low and high, and a share button. Under these, four tiles show the temperature in colour and the chance of rain at +0, +4, +8 and +12 hours.
+   - A side column shows the rain or snow outlook (`PrecipOutlook`, web `precipOutlook`). The nowcast value that covers the current time tells if rain or snow falls now. A start or stop inside the nowcast gets its time to the minute. After the end of the nowcast, the hourly weather codes decide.
+   - The side column also shows the US and EU AQI when the air quality is not good.
+   - `TemperatureTrend` shows the largest temperature change in the next 6 hours if it is over 5 °C (9 °F). The limit is the same whichever unit shows first.
+   - `HighVsNormal` compares today's high with the 10-year normal if they differ by 2 °C or more.
+2. Hourly Forecast, for the next 24 hours. A button in the title row opens the chart view (8.5). If the source is Open-Meteo and rain or snow comes in the next 2 hours, the nowcast card (`NowcastCard`) shows first.
+   - The tabs (`ForecastTabs`) are Conditions, heat index, wind chill, precipitation, wind, pressure, humidity, UV and air quality. The heat index and wind chill tabs show only when an hour has the index, and the air quality tab only when air-quality data exists.
+   - Each tab shows a row of cards that scrolls sideways, with a chart that scrolls with it (`ChartScrub`): `TemperatureChart` for Conditions and `OverviewChart` for the other tabs.
+3. 10-Day Forecast. It has the same tabs, with `DailyTemperatureChart` for Conditions, and its title button opens the chart view in the daily mode. A block on top (`ForecastChangesBlock`) lists up to 4 changes since yesterday's forecast. The cards and the daily temperature chart show the normal highs and lows.
+4. Current Conditions: 6 tiles. They are temperature with feels-like, precipitation with cloud cover, wind with a compass, gust, pressure with a gauge, and humidity with dew point. If the weather code tells the kind of precipitation (sleet, freezing rain or hail), the precipitation tile uses the icon of that code (`precipIconCode`).
+5. Sky & Air: the sun (day length, sunrise and sunset, and the noon sun), the moon (phase, rise and set, next new or full moon), the sun's declination with the days to the next solstice or equinox, air quality, UV, cloud cover and visibility. The air-quality tile opens `AirQualityDetailDialog` with the pollutants and the pollen.
+6. Sea, only when the place has sea data: waves, swell, sea temperature, and the next high and low tides, with a note that the values are estimates.
+7. Activities (`ActivitiesCard`): ratings for running, laundry, UV safety, skin comfort, car washing and driving. The rules and their limits are in `ActivityIndices` (web `activityIndices.ts`).
+
+### 8.5 Chart view
+The chart view is `ui/mobile/weather/chart/ChartViewScreen.kt` on Android and `ChartView.svelte` on the web. The shared math (`chartDays`, `chartDayMaxIndex`) is in `ui/chart/ChartViewMath.kt` (web `utils/chartView.ts`). The data comes from `WeatherData.chartHourly` (`ChartHour`).
+
+The chart button of the hourly forecast opens the view in the hourly mode, and the one of the 10-day forecast opens it in the daily mode (`ChartViewMode`). Back closes it. The mode name (Hourly or Daily) follows the title, and a tap on it opens a list to change the mode (`ModeDropdown`).
+- Hourly mode: up to 240 hours (10 days) in stacked panels that scroll sideways together. The view opens at the current hour. One finger scrolls the hours, and a tap moves the hour under it to the selection line.
+- Daily mode: one point for each day, all in the width of the screen. A point holds the day's high and low, its totals, highest and mean values, and its highest hourly gust and air quality. A tap selects a day.
+
+From top to bottom, the panels are:
+1. a time axis with weather icons;
+2. temperature, with dew point, heat index and wind chill;
+3. precipitation, with the chance of rain;
+4. wind, with gusts and direction arrows;
+5. pressure;
+6. humidity;
+7. UV index, with the air quality as a dashed line on its own scale (only if an hour has a UV index or air quality).
+
+A card above the panels shows the values of the selected hour or day in both units. A tap on the card swaps the units. The title and the card stay in view, and only the panels scroll (web: `SettingsPage` with `pinned`).
+
+The card has a Heat Index or a Wind Chill tile when an hour or day in the view has that index. The tile takes the name of the index at the selected hour, or else of the first index in the view; a day with both shows the heat index. Its value is in the colour of its line.
+
+The value text gets smaller until each value fits on one line (`VALUE_SIZES`). It does not get bigger again while the card shows the same tiles, so the size does not jump as the selection moves.
+
+`ui/chart/ChartStyle.kt` (web `utils/chartStyle.ts`) holds the colours and line styles. The main-page charts and the TV charts use the same set.
 
 ### 8.6 Android TV
-`TvActivity` (declared in the manifest with the `LEANBACK_LAUNCHER` category and no touchscreen requirement) shows the weather of one place with screens made for the D-pad. A card has a white border when it has focus; OK opens it; Back returns to the card that had focus. The TV screens use the phone's data layer and preferences (saved places, units, language) but not `WeatherContent`.
-- **Home** (`TvActivity.kt`): a left panel with the place (and "Using last known location · time" when the device fix is old), the worst alert, the weather icon, temperature, feels-like, the time and the update time (OK on it loads the weather again at once, as a tap on the phone's update time; the screen keeps the old weather until the new weather comes, and shows "Couldn't refresh" when it fails), an air-quality button, and Details, Settings and About buttons. On the right, one row of hourly cards and one row of daily cards. OK on an hour or a day opens its chart. The forecast times are the place's. The update time and the fix time are the TV's own, as on the phone. For a place in another time zone (`isRemoteTimezone`), the panel shows the place's time with a clock (with the weekday when the date differs), a TV icon marks the TV's own times, and the hourly cards and the screensaver hours also show the TV's time.
-- **Charts** (`TvChart.kt`): the hourly chart and the daily chart. Left and right move the selected hour or day; up and down move a whole day in the hourly chart; OK shows the next value. Related values share one plot: temperature with dew point, heat index and wind chill (the daily chart also has the low); precipitation with the chance of rain; wind with gusts; UV index with the air quality as a dashed line on its own scale; the humidity; and, in the hourly chart, the pressure. The cards above the plot show the values of the selected hour or day in both units. The title row also shows the time and the update time, as on Details.
-- **Details** (`TvDetails.kt`): the place with the time and the update time, as on the home panel. A first row of two wide tiles: the temperature (with the heat index or wind chill when one applies, as on the phone) and the precipitation (as on the phone, with the chance of precipitation in the next hour). Then two rows of six: wind, gust, pressure, humidity and dew point, UV, visibility; air quality, sunrise, sunset, moon, the noon sun, and the declination. There is no cloud cover tile: it did not fit. The same file has the air-quality screen (both standards, pollutants, pollen) and the alerts screen (full text).
-- **Places** (`TvPlaces.kt`): search, device location and the saved places, with the same storage as the phone.
-- **Settings** (`TvSettings.kt`): units, language, Help, and About. The weather source choice and the Advanced Mode options are not on the TV.
-- **Screensaver** (`TvDream.kt`): a `DreamService` that shows the time, the weather of the TV app's place, the worst alert and the next hours. The content drifts to avoid screen burn-in. Phones can choose it too.
+`TvActivity` shows the weather of one place, with screens made for the D-pad. The manifest declares it with the `LEANBACK_LAUNCHER` category and does not require a touchscreen. The phone and the TV share one APK, so there is one build and one release. The TV screens in `ui/tv/` are separate Compose screens: they do not use `WeatherContent`, but they use the data layer and the preferences (saved places, units, language) of the phone.
 
-The **footer** is outside the scrolling column, and always left-to-right. It has the display font name (tap to change the font), the Help and About links, the version line (`v{version} • #{git hash} • {build time}`), and the language flag (tap to change the language). Web: it also has an Install link on iOS only (`InstallDialog`: Share, then Add to Home Screen).
+Rule: the TV has no weather source choice and no Advanced mode. Do not add them.
 
-The chart view, Settings, Help and About have the language flag in a round button over the bottom right corner (`FloatingLanguageButton`, web `SettingsPage.svelte`), on the right in every text direction, as in the footer: a tap shows the next language, and holding it or the arrow lists them. It takes no height from the page; the page keeps room under its content, so the end can scroll out from under it.
+A card with focus has a white border. OK opens the card, and Back returns to the card that had focus. A TV screen shows the same values as the phone, except where this section tells otherwise.
 
-Each card has a share button. The shared image is the header and the card, with a footer that has the app version and the web address (Android `combineBitmaps`, web `share.ts`; see section 19).
+The home screen (`TvActivity.kt`) has a panel on the left and two rows of cards on the right.
+- The panel shows the place, the old-fix line (see 4.3), the worst alert, the current weather, the time and the update time. Its buttons open Air quality, Current Conditions, Settings and About, and OK on the place opens Places.
+- OK on the update time loads the weather again. The old weather stays on screen until the new weather comes. If the load fails, the panel shows "Couldn't refresh".
+- The right side has one row of hourly cards and one row of daily cards. OK on a card opens its chart.
+
+The forecast times are in the time zone of the place. The update time and the fix time are in the time zone of the TV. If the place is in another time zone (`isRemoteTimezone`), the panel also shows the time of the place with a clock, and the weekday if the date is different. A TV icon then marks the TV's own times, and the hourly cards and the screensaver also show the TV time.
+
+`TvChart.kt` has the hourly chart and the daily chart. Left and Right move the selected hour or day. In the hourly chart, Up and Down move one whole day. The screen shows one plot at a time, and OK shows the next plot.
+
+Related values share a plot: temperature with dew point, heat index and wind chill (the daily chart adds the low); precipitation with the chance of rain; wind with gusts; and UV index with the air quality as a dashed line on its own scale. Humidity has its own plot, and so does pressure in the hourly chart. The cards above the plot show the values of the selected hour or day in both units.
+
+`TvDetails.kt` has the current conditions: a row of two wide tiles (temperature, precipitation), then two rows of six tiles. The same file has the air-quality screen (both standards, pollutants, pollen) and the alerts screen with the full text.
+
+`TvPlaces.kt` has the search, the device location and the saved places, with the same storage as the phone. `TvSettings.kt` has the units, the language, Help, About and Licenses (see section 13).
+
+`TvDream.kt` is the screensaver, a `DreamService`. It shows the time, the weather of the place that the TV app shows, the worst alert and the next hours. The content drifts to prevent screen burn-in. A phone can also use this screensaver.
 
 ---
 
 ## 9. Internationalization (i18n)
 
 Both platforms support 8 languages:
-- **Index 0**: Malagasy (`mg`)
-- **Index 1**: Arabic (`ar`, RTL layout, Eastern Arabic digits `٠-٩`, Arabic decimal `٫`)
-- **Index 2**: English (`en`)
-- **Index 3**: Spanish (`es`)
-- **Index 4**: French (`fr`)
-- **Index 5**: Hindi (`hi`, Devanagari digits `०-९`)
-- **Index 6**: Nepali (`ne`, Devanagari digits `०-९`)
-- **Index 7**: Chinese (`zh`)
 
-The texts come from `shared/i18n/locales/*.json`. `flattenForWeb` adds the `web_only` keys and drops the `android_only` keys.
-- Android: `shared/i18n/generate-android-strings.js` writes all `res/values*/strings.xml` files, including the English `values/`. The in-app language switch uses a localized `ContextWrapper` (`WeatherScreen.kt`) and `MainActivity.attachBaseContext`.
-- Web: `svelte-i18n` handles reactive translations (`$_('key')`). `src/lib/i18n/locales` links to the shared files. The Dockerfile copies the real files over the link. `<html dir="rtl">` is set when Arabic is selected.
+| Index | Language | Notes |
+|-------|----------|-------|
+| 0 | Malagasy (`mg`) | |
+| 1 | Arabic (`ar`) | RTL layout, Eastern Arabic digits `٠-٩`, Arabic decimal separator `٫` |
+| 2 | English (`en`) | |
+| 3 | Spanish (`es`) | |
+| 4 | French (`fr`) | |
+| 5 | Hindi (`hi`) | Devanagari digits `०-९` |
+| 6 | Nepali (`ne`) | Devanagari digits `०-९` |
+| 7 | Chinese (`zh`) | |
 
-On the first start, the app uses the first device language (Android, `DefaultLanguage.kt`) or browser language (web, `initI18n` in `i18n/index.ts`) that it has, else English. An Android app that was installed before keeps its language (Malagasy if the user never changed it).
+One set of JSON files, `shared/i18n/locales/*.json`, gives both platforms the same texts. `flattenForWeb` adds the `web_only` keys and drops the `android_only` keys.
+- Android: `shared/i18n/generate-android-strings.js` writes all `res/values*/strings.xml` files, the English `values/` included. The in-app language switch uses a localized `ContextWrapper` (`WeatherScreen.kt`) and `MainActivity.attachBaseContext`.
+- Web: `svelte-i18n` gives reactive translations (`$_('key')`). `src/lib/i18n/locales` links to the shared files, and the Dockerfile copies the real files over the link. `<html dir="rtl">` is set when Arabic is selected.
 
-Numbers use `Locale.US` internally. At display time, `localizeDigits()` (Android `SupportedLocale.localizeDigits()`) changes the digits, and the decimal point to the language's separator: a comma for French, Spanish and Malagasy, and `٫` for Arabic.
+On the first start, the app uses the first device language (Android, `DefaultLanguage.kt`) or browser language (web, `initI18n` in `i18n/index.ts`) that it has. If it has none of them, it uses English. An existing Android install keeps its saved language, which is Malagasy if the user never changed it.
 
-Times follow the 24-hour or 12-hour clock of the device (Android `DateFormat.is24HourFormat`, whose default comes from the device region) or of the browser region (web `Intl` `hourCycle`). The helpers are `ui/common/ClockFormat.kt` (`uses24HourClock`, `clockPattern`, `hourLabelPattern`, `clockFormat`) and `web/src/lib/utils/date.ts` (`uses24HourClock`, `formatTimeAtLocation`, `formatHourAtLocation`). A time with minutes is "21:05" or "9:05 PM"; a full-hour label is "21:00" or "9 PM" (a place or device at a :30 or :45 offset keeps the minutes). The AM/PM marker is in the app language, without dots, because the digit helper changes dots to commas.
+Numbers use `Locale.US` internally. At display time, `localizeDigits()` (Android `SupportedLocale.localizeDigits()`) changes the digits, and changes the decimal point to the separator of the language: a comma for French, Spanish and Malagasy, and `٫` for Arabic.
+
+Times follow the 24-hour or 12-hour clock of the device (Android `DateFormat.is24HourFormat`, which defaults to the device region) or of the browser region (web `Intl` `hourCycle`). The helpers are in `ui/common/ClockFormat.kt` (`uses24HourClock`, `clockPattern`, `hourLabelPattern`, `clockFormat`) and `web/src/lib/utils/date.ts` (`uses24HourClock`, `formatTimeAtLocation`, `formatHourAtLocation`).
+
+A time with minutes is "21:05" or "9:05 PM". A full-hour label is "21:00" or "9 PM", but a place or device at a :30 or :45 offset keeps the minutes. The AM/PM marker is in the app language and has no dots, because the digit helper changes dots to commas.
 
 ---
 
-## 10. Font System
+## 10. Font system
 
-Both platforms have 23 font pairings: the system default, 21 Google Fonts pairings, and Allo (index 22, one family for display and body). Tabular numbers (`tnum`) are on for 6 pairings (indexes 16 to 20, and 22).
-- Android: `ui/theme/AppFonts.kt`. `LocalDisplayFont` and `LocalBodyFont` CompositionLocals pass the fonts down the tree.
-- Web: `src/lib/fonts.ts`. The CSS variables `--font-display`, `--font-body` and `--font-features` style the page. Each pairing points to a self-hosted CSS file in `static/fonts` (for example `/fonts/orbitron-outfit.css`). `+layout.svelte` links the file of the selected pairing.
+Both platforms have 23 font pairings: the system default, 21 Google Fonts pairings, and Allo (index 22, one family for display and body). Tabular numbers (`tnum`) are on for 6 pairings: indexes 16 to 20, and 22.
+- Android: `ui/theme/AppFonts.kt`. The `LocalDisplayFont` and `LocalBodyFont` CompositionLocals pass the fonts down the tree.
+- Web: `src/lib/fonts.ts`. The CSS variables `--font-display`, `--font-body` and `--font-features` style the page. Each pairing points to a self-hosted CSS file in `static/fonts`, such as `/fonts/orbitron-outfit.css`, and `+layout.svelte` links the file of the selected pairing.
 
 ---
 
 ## 11. Widgets (Android)
 
-Two Glance home screen widgets:
-- **4x1 (`WeatherWidget`)**: city, dual-unit temperature, weather description, and refresh time.
-- **4x2 (`WeatherWidgetLarge`)**: adds feels-like, humidity, wind, and a 3-day forecast row.
+There are two Glance home-screen widgets. `WeatherWidget` (4x1) shows the city, the temperature in both units, the weather description and the refresh time. `WeatherWidgetLarge` (4x2) adds feels-like, humidity, wind and a 3-day forecast row.
 
-`WorkManager` updates them every 30 minutes (`WeatherUpdateWorker`, `BaseWidgetWeatherFetcher`: a standalone Retrofit fetcher, no Hilt). The same fetch loads the active alerts with the app's `WeatherRepository.fetchAlerts` (through the `WidgetEntryPoint` Hilt entry point, so the alert settings apply), and the widgets show their count as a badge. The widget cache (`WidgetCache.kt`) also keeps the alerts. The flavor `WidgetWeatherFetcher` tries a fresh location fix first, then the saved coordinates. The widgets always use Open-Meteo and the device location, not the active favorite or the chosen weather source.
+`WorkManager` updates the widgets every 30 minutes (`WeatherUpdateWorker`). The forecast comes from `BaseWidgetWeatherFetcher`, a standalone Retrofit fetcher without Hilt. The widgets always use Open-Meteo and the device location, not the active favorite or the chosen weather source. The flavor `WidgetWeatherFetcher` tries a fresh location fix first, then the saved coordinates.
 
-Tapping the widget opens the app. Tapping the time refreshes it: `RefreshActionCallback` queues a one-time `WeatherUpdateWorker` job, because the fetch (a location fix can take 20 s) is longer than a broadcast may run. The widget shows the place name that the app saved with its last GPS position only when the widget position is within about 5 km of it. Else it looks up the name.
+The same update loads the active alerts with the app's `WeatherRepository.fetchAlerts`, through the `WidgetEntryPoint` Hilt entry point, so the alert settings apply. The widgets show the alert count as a badge, and `WidgetCache.kt` keeps the alerts with the weather.
 
----
-
-## 12. Advanced Mode
-
-A switch in Settings (Android `ui/mobile/settings/SettingsScreen.kt`, saved as `settings_advanced_mode`; web `stores/advancedMode.ts`, `advanced_mode_enabled`). It stays on until the user turns it off. It:
-- Shows the Weather source, Alerts and (Android) Location (geocoder) sections in Settings.
-- Shows the alert sources that failed, on the main screen.
-- When turned off, clears a place preview and loads the device weather again.
-
-Search and place previews do not need Advanced Mode. The 12-hour limit applies to a preview. The TV has no Advanced Mode.
+A tap on the widget opens the app. A tap on the time refreshes the widget: `RefreshActionCallback` queues a one-time `WeatherUpdateWorker` job, because the fetch takes longer than a broadcast may run (a location fix alone can take 20 s). The app saves a place name with its last GPS position. The widget uses that name only if its own position is within about 5 km; else it looks up the name.
 
 ---
 
-## 13. Settings & Pluggable Data Sources
+## 12. Advanced mode
 
-The Settings screen always shows the Advanced mode switch and an About row. Web: it also shows the geocoding information. With Advanced Mode on, it also controls:
-- **Weather Source**: Open-Meteo (default, keyless) or Pirate Weather (optional API key with an inline test).
-- **Weather Model** (Open-Meteo only): Automatic (default) or one model from `WEATHER_MODELS` (ECMWF IFS, ECMWF AIFS, GFS, ICON, Météo-France, UK Met Office, GEM, JMA). Each model has its number of forecast days. Android: `WeatherModel.kt`. Web: `domain/weatherModel.ts`.
-- **Geocoding Source** (Android): System Geocoder or Nominatim.
-- **Alert Toggles**: a master alerts switch and one toggle for each of the 7 official sources.
+Advanced mode is a switch in Settings (Android `ui/mobile/settings/SettingsScreen.kt`, saved as `settings_advanced_mode`; web `stores/advancedMode.ts`, `advanced_mode_enabled`). It stays on until the user turns it off. When it is on:
+- Settings shows the weather source and alerts sections, and on Android the location (geocoder) section.
+- The main screen shows the alert sources that failed.
 
-Settings, Help and About share the `SettingsPage` layout. Help has three sections (Places and favorites; Language, font and units; Weather data). About has the version, the hash and the UTC commit time (Android `BuildConfig.COMMIT_TIME`; web `__GIT_HASH__` and `__COMMIT_TIME__` from `vite.config.ts`), the license, the Help and Licenses links, the source code and web links, the F-Droid and Obtainium badges (a tap shows the QR code, for another phone to scan), the GitHub releases badge (a tap opens it), and the device information (Android `DeviceInfo.kt`, web `lib/deviceInfo.ts`). The Licenses page (`LicensesScreen`) has the credits for data, imagery, fonts and libraries (web: `lib/credits.ts`). A tap on a credit shows its licence text in the app (Android `R.raw`, web `static/licenses/`), or opens its licence page.
-
-The TV About is one list of full-width rows: the app with its version and build line, the copyright and licence, the four sharing links as buttons side by side (OK shows the QR code; F-Droid and Obtainium with their badge), this device (label and value in two columns), and a Licenses row last. The TV Licenses page has one row for each credit under its section. OK on a credit with a bundled text opens it, one card per paragraph, so Up and Down scroll through it. Back returns focus to the row it came from.
+Turning it off clears a place preview and loads the device weather again. Search and place previews work without Advanced mode.
 
 ---
 
-## 14. Weather Alerts
+## 13. Settings and pluggable data sources
 
-Official alerts come from 7 sources: NWS (US), GDACS (global), MeteoAlarm (Europe), JMA (Japan), ECCC (Canada), BOM (Australia), and NHC (hurricanes). Only official agencies supply alerts. The app makes no alerts of its own.
-- **Parsing**: Android (`WeatherRepositoryImpl.kt`) is the canonical implementation. Web (`lib/api/alerts/`) has the same severity mapping, field names, source tags and deduplication.
-- **CORS** (web): the browser calls NWS, GDACS and JMA directly. MeteoAlarm, BOM, NHC and ECCC go through server routes (see section 19).
-- **Multiple alerts UI**: alerts from several sources show merged source badges on the banner, with an expand and collapse control for each alert. The banner is collapsed by default: orange for a watch, red for a warning or emergency. Source badges link to the alert.
-- **Coverage**: each source is used only for its countries (Android: with bounding boxes as fallback). GDACS is skipped where a regional source covers the place (web: `api/alerts/index.ts`). The GDACS feed lists events for the whole world, so Android keeps one download for 10 minutes.
-- **MeteoAlarm areas**: an alert shows only when its area names the place's area. France must have the same department name ("Loire" is not "Haute-Loire"). Italy uses the region, with its Italian name. Other countries match whole words, without the words for the type of area. In Spain, Slovenia, Norway, Sweden, Estonia, Finland, Ukraine, Czechia and Poland, the alert areas are zones that place names cannot match, so these countries also use the whole-word rule. Matching them exactly needs the MeteoAlarm zone shapes, which the project does not use (a decision, not a gap).
-- **Loading**: alerts load after the weather shows (see 4.2).
+The Settings screen always shows the Advanced mode switch and an About row. Web: it also shows the geocoding information. With Advanced mode on, Settings also has these controls:
+- The weather source: Open-Meteo (the default, with no key) or Pirate Weather (an optional API key, with a test button next to it).
+- The weather model, for Open-Meteo only: Automatic (the default) or one model from `WEATHER_MODELS` (ECMWF IFS, ECMWF AIFS, GFS, ICON, Météo-France, UK Met Office, GEM, JMA). Each model has its own number of forecast days. Android: `WeatherModel.kt`. Web: `domain/weatherModel.ts`.
+- Android: the geocoding source, the system geocoder or Nominatim.
+- A main alerts switch and one switch for each of the 7 official alert sources.
+
+Settings, Help and About share the `SettingsPage` layout. Help has three sections: places and favorites; language, font and units; weather data.
+
+About shows the version, the hash and the UTC commit time (Android `BuildConfig.COMMIT_TIME`; web `__GIT_HASH__` and `__COMMIT_TIME__` from `vite.config.ts`). It also has the license, the Help and Licenses links, the source code and web links, and the device information (Android `DeviceInfo.kt`, web `lib/deviceInfo.ts`). A tap on the F-Droid or Obtainium badge shows a QR code that another phone can scan. A tap on the GitHub releases badge opens the releases page.
+
+The Licenses page (`LicensesScreen`) has the credits for data, imagery, fonts and libraries (web: `lib/credits.ts`). A tap on a credit shows its licence text in the app (Android `R.raw`, web `static/licenses/`), or opens its licence page.
+
+On the TV (`TvSettings.kt`), About is one list of full-width rows: the app with its version and build line, the copyright and licence, the four sharing links as buttons (OK shows the QR code), this device, and a Licenses row at the end. The TV Licenses page has one row for each credit. OK on a credit with a bundled text opens it with one card for each paragraph, so Up and Down scroll through the text. Back returns focus to the row the user came from.
 
 ---
 
-## 15. Build Flavors (Android)
+## 14. Weather alerts
+
+Official alerts come from 7 sources. Only official agencies issue alerts. Rule: the app makes no alerts of its own from the forecast; derived alerts were removed in 1.2.1, so do not add them again.
+
+| Source | Area | Web access |
+|--------|------|------------|
+| NWS | United States | browser, direct |
+| GDACS | world | browser, direct |
+| MeteoAlarm | Europe | server proxy |
+| JMA | Japan | browser, direct |
+| ECCC | Canada | server proxy |
+| BOM | Australia | server proxy |
+| NHC | hurricanes | server proxy |
+
+The web proxies the sources that do not send CORS headers (see section 18).
+
+Android (`WeatherRepositoryImpl.kt`) is the canonical implementation of the parsers. The web (`lib/api/alerts/`) has the same severity mapping, field names, source tags and deduplication.
+
+The app uses each source only for its countries. Android uses bounding boxes as a fallback. Where a regional source covers the place, the app skips GDACS (web: `api/alerts/index.ts`). The GDACS feed lists events for the whole world, so Android keeps one download for 10 minutes.
+
+A MeteoAlarm alert shows only when its area names the area of the place:
+- France: the department name must be the same ("Loire" is not "Haute-Loire").
+- Italy: the region, with its Italian name.
+- Other countries: whole words, without the words for the type of area.
+
+In Spain, Slovenia, Norway, Sweden, Estonia, Finland, Ukraine, Czechia and Poland, the alert areas are zones that place names cannot match, so these countries also use the whole-word rule. An exact match would need the MeteoAlarm zone shapes. The project does not use them, on purpose.
+
+The alert banner merges the source badges of all alerts, and each alert has its own expand and collapse control. Each source badge links to its alert. The banner is collapsed by default: orange for a watch, red for a warning or an emergency. The alerts load after the weather shows (see 4.2).
+
+---
+
+## 15. Build flavors (Android)
 
 | | `standard` | `fdroid` |
 |---|---|---|
-| Location Provider | `PlayServicesLocationProvider` | `NativeLocationProvider` |
-| Permissions UI | Accompanist Permissions | Simplified native dialogs |
-| Default Geocoder | System Geocoder | Nominatim |
-| Play Services Blob | Included | **Excluded** |
+| Location provider | `PlayServicesLocationProvider` | `NativeLocationProvider` |
+| Permissions UI | Accompanist Permissions | Simple native dialogs |
+| Default geocoder | System geocoder | Nominatim |
+| Play Services | Included | Not included |
 | Build command | `./gradlew assembleStandardRelease` | `./gradlew assembleFdroidRelease` |
 
 ---
 
-## 16. Build Configuration
+## 16. Build configuration
 
-Android: versions are in `gradle/libs.versions.toml`. `jvmToolchain(21)` in `app/build.gradle.kts` gives a vendor-agnostic JDK 21 on F-Droid CI. `auto-provisioning=disabled` stays set in `gradle.properties`.
+Android: versions are in `gradle/libs.versions.toml`. `jvmToolchain(21)` in `app/build.gradle.kts` gives a JDK 21 from any vendor on the F-Droid CI. `auto-provisioning=disabled` must stay in `gradle.properties`.
 
 Web (in `web/`):
 - `npm run dev`: Vite dev server at `localhost:5173`.
-- `npm run build`: compiles the Svelte components, bundles the JS into a single chunk (`output.bundleStrategy: 'single'`), and emits the Node.js server to `build/`.
+- `npm run build`: compiles the Svelte components, bundles all the JS into one chunk (`output.bundleStrategy: 'single'`), and writes the Node.js server to `build/`.
 - `npm run check`: type-check with `svelte-check`.
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`).
 
 ---
 
-## 17. Signing & Release
+## 17. Signing and release
 
-Android release APKs are signed when `keystore.properties` exists or the `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` environment variables are set. Otherwise they are unsigned. The keystore and `keystore.properties` are gitignored. F-Droid builds are built from clean source tags and listed as `orinasa.njarasoa.maripanatokana`.
-
----
-
-## 18. Key Design Decisions
-
-- **Free-Scroll Layout**: all cards stay open in one scrolling column.
-- **Tabbed Forecasts**: the hourly and 10-day forecasts each show a row of cards with an overview chart. Tabs switch the measurement. The chart view shows all measurements at once.
-- **One APK for phone and TV** (Android): the TV screens are separate Compose screens in `ui/tv/`, with their own entry activity, and they share the data layer.
-- **Same structure on both platforms**: the same features, files and names.
-- **Immutable measurement types**: value classes (Android) and value objects (web) keep unit conversion in one place.
-- **Dual Units**: metric and imperial show together, with an instant global unit toggle.
-- **Shared i18n locales**: one set of JSON files gives both platforms the same texts.
-- **Single-chunk web bundle**: all JS compiles into one chunk.
-- **No derived alerts**: only official agencies supply alert data.
+Android release APKs are signed when `keystore.properties` exists, or when the `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` environment variables are set. Otherwise they are unsigned. Git ignores the keystore and `keystore.properties`. F-Droid builds the app from clean source tags and lists it as `orinasa.njarasoa.maripanatokana`.
 
 ---
 
-## 19. Web Server, Service Worker & Deployment
+## 18. Web server, service worker and deployment
 
-**Server** (`@sveltejs/adapter-node`): the build is a Node.js server (`node build/index.js`; `PORT`, default 3000) that serves the app. Do not use `adapter-static`.
+### 18.1 Server
+The web build uses `@sveltejs/adapter-node`. It makes a Node.js server (`node build/index.js`; `PORT`, default 3000) that serves the app. Do not use `adapter-static`.
 - `hooks.server.ts` redirects `/svelte` to `/` and sets the security headers.
 - `routes/api/alerts/{meteoalarm,bom,nhc,eccc}/+server.ts` proxy the alert sources that have no CORS. The proxies keep each response for 5 minutes (`lib/server/proxy.ts`, `ttlCache.ts`).
-- `routes/api/csp-report` takes the reports of the report-only Content Security Policy (set in `vite.config.ts`).
+- `routes/api/csp-report` takes the reports of the report-only Content Security Policy, which `vite.config.ts` sets.
 
-**Service worker** (`src/service-worker/index.ts`): it uses two caches and does not precache. On activate, it deletes other caches.
-- `app-{version}`: page navigations and app assets (NetworkFirst, offline fallback to the cache).
-- `api-cache`: responses from `api.open-meteo.com`, `air-quality-api.open-meteo.com` and `nominatim.openstreetmap.org` (NetworkFirst, at most 50 entries, stamped with `X-SW-Cached-At`). `openMeteo.ts` reads this header to detect stale data.
+### 18.2 Service worker
+`src/service-worker/index.ts` uses two caches and does not precache. On activate, it deletes all other caches.
+- `app-{version}`: page navigations and app assets, network first, with the cache as offline fallback.
+- `api-cache`: responses from `api.open-meteo.com`, `air-quality-api.open-meteo.com` and `nominatim.openstreetmap.org`, network first, at most 50 entries. Each entry gets an `X-SW-Cached-At` header, which `openMeteo.ts` reads to find stale data.
 
-**Screenshot sharing** (`src/lib/share.ts`): `html2canvas` captures a PNG of the header and the card, with a footer that has `maripànaTokana v{version}` and the site address. The Web Share API shares it, or it downloads. The PNG has the date and time in its EXIF data.
+### 18.3 Screenshot sharing
+`src/lib/share.ts` uses `html2canvas` to capture a PNG of the header and the card, with a footer that has `maripànaTokana v{version}` and the site address. The Web Share API shares the PNG; if it is not available, the PNG downloads. The PNG has the date and time in its EXIF data.
 
-**Deployment**: a Docker multi-stage build (`node:24-alpine`) runs `node build/index.js`. The build context is the repository root. `docker-compose.yml` maps the host port (default 3080).
+### 18.4 Deployment
+A Docker multi-stage build (`node:24-alpine`) runs `node build/index.js`. The build context is the repository root. `docker-compose.yml` maps the host port (default 3080).
