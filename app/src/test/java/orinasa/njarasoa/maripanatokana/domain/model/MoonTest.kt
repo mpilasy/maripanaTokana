@@ -4,6 +4,8 @@
 package orinasa.njarasoa.maripanatokana.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -71,5 +73,28 @@ class MoonTest {
         val p = Moon.polarPeriod(noon("2026-10-29"), -89.99, midnightSun = true)
         assertNear("2026-09-22", p.since)
         assertNear("2027-03-21", p.until)
+    }
+
+    @Test
+    fun civilTwilightMatchesSunCalcReference() {
+        // SunCalc reference: 2013-03-05, 50.5° N, 30.5° E -> dawn 04:02:17 UTC, dusk 16:19:36 UTC
+        val t = Moon.civilTwilight(noon("2013-03-05"), lat, lon)
+        assertEquals(Instant.parse("2013-03-05T04:02:17Z").toEpochMilli().toDouble(), t.rise!!.toDouble(), 120_000.0)
+        assertEquals(Instant.parse("2013-03-05T16:19:36Z").toEpochMilli().toDouble(), t.set!!.toDouble(), 120_000.0)
+        // High Arctic midsummer: white nights, sun never drops below -6°
+        val polar = Moon.civilTwilight(noon("2026-06-21"), 78.2, 15.6)
+        assertNull(polar.rise)
+        assertNull(polar.set)
+    }
+
+    @Test
+    fun daylightDeltaPositiveInSpringAndNegativeInAutumn() {
+        // 45° N at spring equinox (~+3 min/day) and autumn equinox (~-3 min/day)
+        val spring = Moon.daylightDeltaSeconds(noon("2026-03-20"), 45.0, 0.0)
+        val autumn = Moon.daylightDeltaSeconds(noon("2026-09-22"), 45.0, 0.0)
+        assertTrue("Expected positive spring delta, got $spring", spring in 150L..220L)
+        assertTrue("Expected negative autumn delta, got $autumn", autumn in -220L..-150L)
+        // Polar night: zero delta
+        assertEquals(0L, Moon.daylightDeltaSeconds(noon("2026-12-21"), 82.5, 0.0))
     }
 }

@@ -72,6 +72,12 @@
     <string name="daylight_hours_other">%1$s घण्टा</string>
     <string name="daylight_minutes_one">%1$s मिनेट</string>
     <string name="daylight_minutes_other">%1$s मिनेट</string>
+    <string name="daylight_seconds_one">%1$s सेकेन्ड</string>
+    <string name="daylight_seconds_other">%1$s सेकेन्ड</string>
+    <string name="daylight_longer">%1$s बढी</string>
+    <string name="daylight_shorter">%1$s कम</string>
+    <string name="detail_first_light">पहिलो उज्यालो</string>
+    <string name="detail_last_light">अन्तिम उज्यालो</string>
     <string name="rises_in">%1$s मा उदाउँछ</string>
     <string name="chart_view_title">चार्ट दृश्य</string>
     <string name="chart_view_no_data">डाटा छैन</string>

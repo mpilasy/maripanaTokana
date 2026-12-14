@@ -72,6 +72,12 @@
     <string name="daylight_hours_other">%1$s ساعة</string>
     <string name="daylight_minutes_one">%1$s دقيقة</string>
     <string name="daylight_minutes_other">%1$s دقيقة</string>
+    <string name="daylight_seconds_one">%1$s ثانية</string>
+    <string name="daylight_seconds_other">%1$s ثوانٍ</string>
+    <string name="daylight_longer">أطول بـ %1$s</string>
+    <string name="daylight_shorter">أقصر بـ %1$s</string>
+    <string name="detail_first_light">أول ضوء</string>
+    <string name="detail_last_light">آخر ضوء</string>
     <string name="rises_in">يطلع بعد %1$s</string>
     <string name="chart_view_title">عرض الرسوم البيانية</string>
     <string name="chart_view_no_data">لا توجد بيانات</string>

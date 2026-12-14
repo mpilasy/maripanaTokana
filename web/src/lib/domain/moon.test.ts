@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { moonArcProgress, moonIllumination, moonPhaseIndex, moonPosition, moonTimes, nextMoonPhase, polarPeriod } from './moon';
+import { civilTwilight, daylightDeltaSeconds, moonArcProgress, moonIllumination, moonPhaseIndex, moonPosition, moonTimes, nextMoonPhase, polarPeriod } from './moon';
 
 // Reference values from SunCalc's own tests (2013-03-05 UTC, 50.5° N, 30.5° E), as in MoonTest.kt
 const lat = 50.5;
@@ -64,5 +64,28 @@ describe('polarPeriod', () => {
 		const p = polarPeriod(day('2026-10-29'), -89.99, true);
 		near(p.since, '2026-09-22');
 		near(p.until, '2027-03-21');
+	});
+});
+
+describe('civilTwilight and daylightDeltaSeconds', () => {
+	const noon = (iso: string) => Date.parse(iso + 'T12:00:00Z');
+
+	it('civil twilight matches SunCalc reference and returns null in white nights', () => {
+		const t = civilTwilight(noon('2013-03-05'), lat, lon);
+		expect(Math.abs(t.rise! - Date.parse('2013-03-05T04:02:17Z'))).toBeLessThan(120_000);
+		expect(Math.abs(t.set! - Date.parse('2013-03-05T16:19:36Z'))).toBeLessThan(120_000);
+		const polar = civilTwilight(noon('2026-06-21'), 78.2, 15.6);
+		expect(polar.rise).toBeNull();
+		expect(polar.set).toBeNull();
+	});
+
+	it('daylight delta is positive in spring, negative in autumn, and zero in polar night', () => {
+		const spring = daylightDeltaSeconds(noon('2026-03-20'), 45, 0);
+		const autumn = daylightDeltaSeconds(noon('2026-09-22'), 45, 0);
+		expect(spring).toBeGreaterThanOrEqual(150);
+		expect(spring).toBeLessThanOrEqual(220);
+		expect(autumn).toBeGreaterThanOrEqual(-220);
+		expect(autumn).toBeLessThanOrEqual(-150);
+		expect(daylightDeltaSeconds(noon('2026-12-21'), 82.5, 0)).toBe(0);
 	});
 });

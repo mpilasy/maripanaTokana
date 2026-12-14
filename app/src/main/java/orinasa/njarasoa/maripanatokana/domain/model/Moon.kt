@@ -10,6 +10,7 @@ import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -24,6 +25,7 @@ object Moon {
     private const val DAY_MS = 86_400_000.0
     private const val J1970 = 2440588.0
     private const val J2000 = 2451545.0
+    private const val J0 = 0.0009
     private const val E = RAD * 23.4397 // obliquity of the Earth
 
     /** [fraction] lit (0-1); [phase] 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter. */
@@ -181,4 +183,67 @@ object Moon {
 
     /** Index into moon_phases: new, waxing crescent, first quarter, waxing gibbous, full, waning gibbous, last quarter, waning crescent. */
     fun phaseIndex(phase: Double): Int = ((phase * 8 + 0.5).toInt()) % 8
+
+    private fun solarMeanAnomaly(d: Double) = RAD * (357.5291 + 0.98560028 * d)
+
+    private fun eclipticLongitude(m: Double): Double {
+        val c = RAD * (1.9148 * sin(m) + 0.02 * sin(2 * m) + 0.0003 * sin(3 * m))
+        return m + c + RAD * 102.9372 + PI
+    }
+
+    private fun fromJulian(j: Double): Long = ((j + 0.5 - J1970) * DAY_MS).toLong()
+
+    /** Civil twilight (first light and last light, sun at -6°) for the solar day around [noonMs] (epoch millis). */
+    fun civilTwilight(noonMs: Long, lat: Double, lon: Double): Times =
+        sunCrossingTimes(noonMs, lat, lon, -6.0)
+
+    /**
+     * Rise and set times (epoch millis) when the sun crosses [altitudeDeg] on the solar day around [noonMs].
+     * Null when the sun never crosses that altitude (polar night, midnight sun, or white nights).
+     */
+    fun sunCrossingTimes(noonMs: Long, lat: Double, lon: Double, altitudeDeg: Double): Times {
+        val lw = RAD * -lon
+        val phi = RAD * lat
+        val d = toDays(noonMs)
+        val n = round(d - J0 - lw / (2 * PI))
+        val ds = J0 + lw / (2 * PI) + n
+        val m = solarMeanAnomaly(ds)
+        val l = eclipticLongitude(m)
+        val dec = declination(l, 0.0)
+        val jNoon = J2000 + ds + 0.0053 * sin(m) - 0.0069 * sin(2 * l)
+        val cosH = (sin(altitudeDeg * RAD) - sin(phi) * sin(dec)) / (cos(phi) * cos(dec))
+        val result = if (cosH < -1.0 || cosH > 1.0) {
+            Times(null, null)
+        } else {
+            val w = acos(cosH)
+            val a = J0 + (w + lw) / (2 * PI) + n
+            val jSet = J2000 + a + 0.0053 * sin(m) - 0.0069 * sin(2 * l)
+            val jRise = jNoon - (jSet - jNoon)
+            Times(fromJulian(jRise), fromJulian(jSet))
+        }
+        return result
+    }
+
+    /** Daylight duration in seconds for the solar day around [noonMs] (horizon at -0.833°). */
+    fun daylightSeconds(noonMs: Long, lat: Double, lon: Double): Long {
+        val lw = RAD * -lon
+        val phi = RAD * lat
+        val d = toDays(noonMs)
+        val n = round(d - J0 - lw / (2 * PI))
+        val ds = J0 + lw / (2 * PI) + n
+        val m = solarMeanAnomaly(ds)
+        val l = eclipticLongitude(m)
+        val dec = declination(l, 0.0)
+        val cosH = (sin(-0.833 * RAD) - sin(phi) * sin(dec)) / (cos(phi) * cos(dec))
+        val seconds = when {
+            cosH > 1.0 -> 0L
+            cosH < -1.0 -> 86_400L
+            else -> round(acos(cosH) / PI * 86_400.0).toLong()
+        }
+        return seconds
+    }
+
+    /** Change in daylight duration in seconds vs yesterday (positive = longer today) around [noonMs]. */
+    fun daylightDeltaSeconds(noonMs: Long, lat: Double, lon: Double): Long =
+        daylightSeconds(noonMs, lat, lon) - daylightSeconds(noonMs - DAY_MS.toLong(), lat, lon)
 }

@@ -72,6 +72,12 @@
     <string name="daylight_hours_other">Adiny %1$s</string>
     <string name="daylight_minutes_one">%1$s minitra</string>
     <string name="daylight_minutes_other">%1$s minitra</string>
+    <string name="daylight_seconds_one">%1$s segondra</string>
+    <string name="daylight_seconds_other">%1$s segondra</string>
+    <string name="daylight_longer">Mihoatra %1$s</string>
+    <string name="daylight_shorter">Latsaka %1$s</string>
+    <string name="detail_first_light">Hazavana voalohany</string>
+    <string name="detail_last_light">Hazavana farany</string>
     <string name="rises_in">Hiposaka afaka %1$s</string>
     <string name="chart_view_title">Sarivina</string>
     <string name="chart_view_no_data">Tsy misy</string>

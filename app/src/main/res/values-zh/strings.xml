@@ -72,6 +72,12 @@
     <string name="daylight_hours_other">%1$s小时</string>
     <string name="daylight_minutes_one">%1$s分钟</string>
     <string name="daylight_minutes_other">%1$s分钟</string>
+    <string name="daylight_seconds_one">%1$s 秒</string>
+    <string name="daylight_seconds_other">%1$s 秒</string>
+    <string name="daylight_longer">长 %1$s</string>
+    <string name="daylight_shorter">短 %1$s</string>
+    <string name="detail_first_light">晨光</string>
+    <string name="detail_last_light">暮光</string>
     <string name="rises_in">%1$s后升起</string>
     <string name="chart_view_title">图表视图</string>
     <string name="chart_view_no_data">无数据</string>

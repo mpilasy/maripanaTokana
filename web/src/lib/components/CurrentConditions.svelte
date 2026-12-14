@@ -25,7 +25,7 @@
 	import CompassDial from './CompassDial.svelte';
 	import LabeledValue from './LabeledValue.svelte';
 	import AqiTierBadge from './AqiTierBadge.svelte';
-	import { moonArcProgress, moonIllumination, moonPhaseIndex, moonPosition, moonTimes, nextMoonPhase, polarPeriod, sunPosition } from '#lib/domain/moon.js';
+	import { civilTwilight, daylightDeltaSeconds, moonArcProgress, moonIllumination, moonPhaseIndex, moonPosition, moonTimes, nextMoonPhase, polarPeriod, sunPosition } from '#lib/domain/moon.js';
 	import { moonLitPath } from '#lib/utils/moonPath.js';
 	import { daysUntil, declination, MAX_DECLINATION, noonOffset, noonRange, seasonNameIndex, seasonsAround } from '#lib/domain/seasons.js';
 
@@ -157,6 +157,26 @@
 	let nextSunrise = $derived(
 		!sunDown ? null : nowSec < data.sunrise ? data.sunrise * 1000 : (data.dailySunrise.find((ms) => ms > Date.now()) ?? null)
 	);
+	let solarNoonMs = $derived(Math.trunc(((data.sunrise + data.sunset) / 2) * 1000));
+	let twilight = $derived(!polar ? civilTwilight(solarNoonMs, data.latitude, data.longitude) : null);
+	let daylightDeltaText = $derived.by(() => {
+		let text: string | null = null;
+		if (!polar) {
+			const delta = daylightDeltaSeconds(solarNoonMs, data.latitude, data.longitude);
+			const absSec = Math.abs(delta);
+			if (absSec >= 1) {
+				let amount: string;
+				if (absSec >= 60) {
+					const m = Math.round(absSec / 60);
+					amount = $_(m === 1 ? 'daylight_minutes_one' : 'daylight_minutes_other', { values: { count: m } });
+				} else {
+					amount = $_(absSec === 1 ? 'daylight_seconds_one' : 'daylight_seconds_other', { values: { count: absSec } });
+				}
+				text = loc($_(delta > 0 ? 'daylight_longer' : 'daylight_shorter', { values: { delta: amount } }));
+			}
+		}
+		return text;
+	});
 
 	// The moon at the place now; today runs from its midnight
 	let moon = $derived.by(() => {
@@ -394,6 +414,7 @@
 			{#if !polar}<SunArc sunrise={data.sunrise} sunset={data.sunset} now={Date.now() / 1000} />{/if}
 			{#if daylight}<span class="under-arc mid-arc" class:polar>{loc(daylight)}</span>{/if}
 		</div>
+		{#if daylightDeltaText != null}<span class="rises-in">{daylightDeltaText}</span>{/if}
 		{#if nextSunrise != null}<span class="rises-in">{risesIn(nextSunrise)}</span>{/if}
 		<div class="sky-times">
 			{#if period}
@@ -404,6 +425,12 @@
 				<span><span class="sky-label">{$_('detail_sunset')}</span> {loc(formatTime(data.sunset))}</span>
 			{/if}
 		</div>
+		{#if !polar && twilight?.rise != null && twilight?.set != null}
+			<div class="sky-times">
+				<span><span class="sky-label">{$_('detail_first_light')}</span> {loc(formatTimeAtLocation(twilight.rise, data.utcOffsetSeconds, SUPPORTED_LOCALES[$localeIndex].tag))}</span>
+				<span><span class="sky-label">{$_('detail_last_light')}</span> {loc(formatTimeAtLocation(twilight.set, data.utcOffsetSeconds, SUPPORTED_LOCALES[$localeIndex].tag))}</span>
+			</div>
+		{/if}
 		{#if sunAzimuth != null}
 			<LabeledValue label={$_('detail_azimuth')} value={loc(`${getCardinalDirection(sunAzimuth, $json('cardinal_directions'))} (${sunAzimuth}°)`)} centered />
 		{/if}

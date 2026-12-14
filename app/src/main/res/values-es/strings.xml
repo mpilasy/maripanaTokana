@@ -72,6 +72,12 @@
     <string name="daylight_hours_other">%1$s horas</string>
     <string name="daylight_minutes_one">%1$s minuto</string>
     <string name="daylight_minutes_other">%1$s minutos</string>
+    <string name="daylight_seconds_one">%1$s segundo</string>
+    <string name="daylight_seconds_other">%1$s segundos</string>
+    <string name="daylight_longer">%1$s más</string>
+    <string name="daylight_shorter">%1$s menos</string>
+    <string name="detail_first_light">Primera luz</string>
+    <string name="detail_last_light">Última luz</string>
     <string name="rises_in">Sale en %1$s</string>
     <string name="chart_view_title">Vista de gráficos</string>
     <string name="chart_view_no_data">Sin datos</string>

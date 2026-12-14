@@ -3476,10 +3476,28 @@ private fun SunTile(sunrise: Long, sunset: Long, nextSunrise: Long?, latitude: D
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SunArcWithLength(sunrise, sunset, localizeDigits)
+            val noonMs = (sunrise + sunset) / 2 * 1000
+            val daylightDelta = if (!polar && latitude != null && longitude != null) {
+                remember(noonMs, latitude, longitude) { Moon.daylightDeltaSeconds(noonMs, latitude, longitude) }
+            } else 0L
+            if (daylightDelta != 0L) DaylightDelta(daylightDelta, localizeDigits)
             // At night (not in a polar night or midnight sun): the time until the sun rises
             val nowSec = System.currentTimeMillis() / 1000
             if (!polar && nextSunrise != null && (nowSec < sunrise || nowSec > sunset)) RisesIn(nextSunrise - nowSec, localizeDigits)
             SunTimes(sunTimes(sunrise, sunset, period, timeFormat, dayMonthFormat), centered = polar, localizeDigits)
+            val twilight = if (!polar && latitude != null && longitude != null) {
+                remember(noonMs, latitude, longitude) { Moon.civilTwilight(noonMs, latitude, longitude) }
+            } else null
+            if (twilight?.rise != null && twilight.set != null) {
+                SunTimes(
+                    listOf(
+                        R.string.detail_first_light to timeFormat.format(Date(twilight.rise)),
+                        R.string.detail_last_light to timeFormat.format(Date(twilight.set)),
+                    ),
+                    centered = false,
+                    localizeDigits = localizeDigits,
+                )
+            }
             // In a midnight sun, where the sun is now: it goes round the sky, so its direction changes all day
             if (midnightSun && latitude != null && longitude != null) SunAzimuth(latitude, longitude, localizeDigits)
             // At the bottom, centred: the noon sun from overhead today, and in a year
@@ -3605,6 +3623,28 @@ private fun SunArcWithLength(sunrise: Long, sunset: Long, localizeDigits: (Strin
             modifier = Modifier.align(Alignment.Center).fillMaxWidth(if (polar) 1f else 0.6f),
         )
     }
+}
+
+/** How much longer or shorter today's daylight is than yesterday's, centred under the sun arc. */
+@Composable
+private fun DaylightDelta(deltaSeconds: Long, localizeDigits: (String) -> String) {
+    val absSec = kotlin.math.abs(deltaSeconds)
+    val amount = if (absSec >= 60L) {
+        val m = kotlin.math.round(absSec / 60.0).toLong()
+        stringResource(if (m == 1L) R.string.daylight_minutes_one else R.string.daylight_minutes_other, "$m")
+    } else {
+        stringResource(if (absSec == 1L) R.string.daylight_seconds_one else R.string.daylight_seconds_other, "$absSec")
+    }
+    val resId = if (deltaSeconds > 0L) R.string.daylight_longer else R.string.daylight_shorter
+    Text(
+        text = stringResource(resId, localizeDigits(amount)),
+        fontSize = 11f.s(LocalScale.current),
+        lineHeight = 14f.s(LocalScale.current),
+        fontFamily = LocalBodyFont.current,
+        color = Color.White.copy(alpha = 0.7f),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** "Rises in 7 hours 49 minutes", small and centred under the horizon of a sun or moon arc, for [seconds] from now. */

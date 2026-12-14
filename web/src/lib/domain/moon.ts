@@ -12,6 +12,7 @@ const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;
 const J1970 = 2440588;
 const J2000 = 2451545;
+const J0 = 0.0009;
 const E = RAD * 23.4397; // obliquity of the Earth
 
 /** `fraction` lit (0-1); `phase` 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter. */
@@ -179,4 +180,77 @@ export function moonArcProgress(now: number, days: MoonTimes[]): number {
 	const last = events.filter((e) => e.t <= now).pop();
 	const next = events.find((e) => e.t > now && !e.rise);
 	return last?.rise && next ? (now - last.t) / (next.t - last.t) : -1;
+}
+
+function solarMeanAnomaly(d: number): number {
+	return RAD * (357.5291 + 0.98560028 * d);
+}
+
+function eclipticLongitude(m: number): number {
+	const c = RAD * (1.9148 * Math.sin(m) + 0.02 * Math.sin(2 * m) + 0.0003 * Math.sin(3 * m));
+	return m + c + RAD * 102.9372 + Math.PI;
+}
+
+function fromJulian(j: number): number {
+	return Math.trunc((j + 0.5 - J1970) * DAY_MS);
+}
+
+/** Civil twilight (first light and last light, sun at -6°) for the solar day around `noonMs` (epoch millis). */
+export function civilTwilight(noonMs: number, lat: number, lon: number): MoonTimes {
+	return sunCrossingTimes(noonMs, lat, lon, -6);
+}
+
+/**
+ * Rise and set times (epoch millis) when the sun crosses `altitudeDeg` on the solar day around `noonMs`.
+ * Null when the sun never crosses that altitude (polar night, midnight sun, or white nights).
+ */
+export function sunCrossingTimes(noonMs: number, lat: number, lon: number, altitudeDeg: number): MoonTimes {
+	const lw = RAD * -lon;
+	const phi = RAD * lat;
+	const d = toDays(noonMs);
+	const n = Math.round(d - J0 - lw / (2 * Math.PI));
+	const ds = J0 + lw / (2 * Math.PI) + n;
+	const m = solarMeanAnomaly(ds);
+	const l = eclipticLongitude(m);
+	const dec = declination(l, 0);
+	const jNoon = J2000 + ds + 0.0053 * Math.sin(m) - 0.0069 * Math.sin(2 * l);
+	const cosH = (Math.sin(altitudeDeg * RAD) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+	let result: MoonTimes;
+	if (cosH < -1 || cosH > 1) {
+		result = { rise: null, set: null };
+	} else {
+		const w = Math.acos(cosH);
+		const a = J0 + (w + lw) / (2 * Math.PI) + n;
+		const jSet = J2000 + a + 0.0053 * Math.sin(m) - 0.0069 * Math.sin(2 * l);
+		const jRise = jNoon - (jSet - jNoon);
+		result = { rise: fromJulian(jRise), set: fromJulian(jSet) };
+	}
+	return result;
+}
+
+/** Daylight duration in seconds for the solar day around `noonMs` (horizon at -0.833°). */
+export function daylightSeconds(noonMs: number, lat: number, lon: number): number {
+	const lw = RAD * -lon;
+	const phi = RAD * lat;
+	const d = toDays(noonMs);
+	const n = Math.round(d - J0 - lw / (2 * Math.PI));
+	const ds = J0 + lw / (2 * Math.PI) + n;
+	const m = solarMeanAnomaly(ds);
+	const l = eclipticLongitude(m);
+	const dec = declination(l, 0);
+	const cosH = (Math.sin(-0.833 * RAD) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+	let seconds: number;
+	if (cosH > 1) {
+		seconds = 0;
+	} else if (cosH < -1) {
+		seconds = 86_400;
+	} else {
+		seconds = Math.round((Math.acos(cosH) / Math.PI) * 86_400);
+	}
+	return seconds;
+}
+
+/** Change in daylight duration in seconds vs yesterday (positive = longer today) around `noonMs`. */
+export function daylightDeltaSeconds(noonMs: number, lat: number, lon: number): number {
+	return daylightSeconds(noonMs, lat, lon) - daylightSeconds(noonMs - DAY_MS, lat, lon);
 }
