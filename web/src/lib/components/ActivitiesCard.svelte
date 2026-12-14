@@ -69,6 +69,13 @@
 		</div>
 		<span class="badge tier-{indices.driving.toLowerCase()}">{tierLabel(indices.driving)}</span>
 	</div>
+	<div class="activity-row">
+		<div class="activity-left">
+			<svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M11 2l2.1 5.9L19 10l-5.9 2.1L11 18l-2.1-5.9L3 10l5.9-2.1L11 2zm8 12l1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14zm-13 2l0.8 2.2L9 19l-2.2 0.8L6 22l-0.8-2.2L3 19l2.2-0.8L6 16z"/></svg>
+			<span class="title">{$_('activity_stargazing')}</span>
+		</div>
+		<span class="badge tier-{indices.stargazing.toLowerCase()}">{tierLabel(indices.stargazing)}</span>
+	</div>
 </div>
 
 <style>

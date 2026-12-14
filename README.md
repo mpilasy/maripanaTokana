@@ -28,7 +28,7 @@ Below it, all cards stay open in one scrolling column:
 - Current conditions: the temperature with the heat index or wind chill, precipitation, wind and gusts, pressure with its 3-hour trend, humidity and dew point.
 - Sky & Air: the sun and the moon, the sun's declination, air quality with each pollutant (and pollen in Europe), UV, cloud cover and visibility.
 - Sea: waves, swell, sea temperature and tides, where the place has sea data. The values are estimates, not for navigation.
-- Activities: ratings for running, drying laundry, sun protection, skin comfort, car washing and driving.
+- Activities: ratings for running, drying laundry, sun protection, skin comfort, car washing, driving and stargazing.
 
 Weather alerts come from 7 official sources: NWS (US), NHC (hurricanes), MeteoAlarm (Europe), JMA (Japan), ECCC (Canada), BOM (Australia) and GDACS (global, only where no regional source covers the place).
 

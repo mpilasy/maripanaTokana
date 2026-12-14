@@ -5,9 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { computeActivityIndices } from './activityIndices';
 import type { WeatherData } from './weatherData';
 
+const NEW_MOON_MS = Date.parse('2024-01-11T12:00:00Z');
+const QUARTER_MOON_MS = Date.parse('2013-03-05T00:00:00Z');
+const FULL_MOON_MS = Date.parse('2024-01-25T18:00:00Z');
+
 // Only the fields the indices read; the same cases as ActivityIndicesTest.kt
 function weather(tempC = 15, humidity = 50, windMs = 3, rainMm = 0, uvIndex = 2,
-	more: { dewC?: number; weatherCode?: number; visibility?: number | null; gustMs?: number | null; dailyChances?: number[] } = {}): WeatherData {
+	more: { dewC?: number; weatherCode?: number; visibility?: number | null; gustMs?: number | null; cloudCover?: number | null; timestamp?: number; dailyChances?: number[] } = {}): WeatherData {
 	return {
 		temperature: { celsius: tempC },
 		humidity,
@@ -15,10 +19,12 @@ function weather(tempC = 15, humidity = 50, windMs = 3, rainMm = 0, uvIndex = 2,
 		rain: rainMm > 0 ? { mm: rainMm } : null,
 		snow: null,
 		uvIndex,
+		cloudCover: more.cloudCover === undefined ? 10 : more.cloudCover,
 		dewPoint: { celsius: more.dewC ?? tempC - 2 },
 		weatherCode: more.weatherCode ?? 0,
 		visibility: more.visibility === undefined ? 10000 : more.visibility,
 		windGust: more.gustMs != null ? { metersPerSecond: more.gustMs } : null,
+		timestamp: more.timestamp ?? NEW_MOON_MS,
 		// The chance of rain or snow (%) of today, tomorrow and the day after
 		dailyForecast: (more.dailyChances ?? []).map((chance) => ({ precipProbability: chance, precipitation: { mm: 0 } }))
 	} as unknown as WeatherData;
@@ -27,7 +33,7 @@ function weather(tempC = 15, humidity = 50, windMs = 3, rainMm = 0, uvIndex = 2,
 describe('computeActivityIndices', () => {
 	it('gives excellent tiers in ideal conditions', () => {
 		expect(computeActivityIndices(weather(20, 45, 3, 0, 2), true)).toEqual({
-			running: 'EXCELLENT', laundry: 'EXCELLENT', uvSafety: 'EXCELLENT', skinComfort: 'EXCELLENT', carWash: 'EXCELLENT', driving: 'EXCELLENT'
+			running: 'EXCELLENT', laundry: 'EXCELLENT', uvSafety: 'EXCELLENT', skinComfort: 'EXCELLENT', carWash: 'EXCELLENT', driving: 'EXCELLENT', stargazing: 'EXCELLENT'
 		});
 	});
 
@@ -85,5 +91,16 @@ describe('computeActivityIndices', () => {
 		expect(tiers(weather(0.5, 50, 3, 0.3, 2, { weatherCode: 61 })).driving).toBe('FAIR');
 		// No visibility or gust data: the weather code alone decides
 		expect(tiers(weather(15, 50, 3, 0, 2, { visibility: null, gustMs: null })).driving).toBe('EXCELLENT');
+	});
+
+	it('gives the stargazing tier from clouds, visibility, precipitation and moon brightness', () => {
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('EXCELLENT');
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 25, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('GOOD');
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: QUARTER_MOON_MS })).stargazing).toBe('GOOD');
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: FULL_MOON_MS })).stargazing).toBe('FAIR');
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 55, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('FAIR');
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 80, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
+		expect(tiers(weather(15, 50, 3, 0.2, 2, { cloudCover: 5, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 1500, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
 	});
 });

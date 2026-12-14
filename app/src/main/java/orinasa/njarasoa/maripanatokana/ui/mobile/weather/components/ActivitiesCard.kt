@@ -96,6 +96,11 @@ fun ActivitiesCard(
             title = stringResource(R.string.activity_driving),
             tier = indices.driving
         )
+        ActivityRow(
+            icon = R.drawable.ic_activity_stargazing,
+            title = stringResource(R.string.activity_stargazing),
+            tier = indices.stargazing
+        )
     }
 }
 

@@ -227,7 +227,7 @@ Each card has a share button. The shared image has the header, the card, and a f
 4. Current Conditions: 6 tiles. They are temperature on a dial from today's low to high (with the heat index or the wind chill when one applies), precipitation with the chance in the next hour, wind with a compass, gust, pressure with a gauge and 3-hour trend (`pressureTrend`), and humidity with dew point. If the weather code tells the kind of precipitation (sleet, freezing rain or hail), the precipitation tile uses the icon of that code (`precipIconCode`).
 5. Sky & Air: the sun (day length, sunrise and sunset, and the noon sun), the moon (phase, rise and set, next new or full moon), the sun's declination with the days to the next solstice or equinox, air quality, UV, cloud cover and visibility. The air-quality tile opens `AirQualityDetailDialog` with the pollutants and the pollen.
 6. Sea, only when the place has sea data: waves, swell, sea temperature, and the next high and low tides, with a note that the values are estimates.
-7. Activities (`ActivitiesCard`): ratings for running, laundry, UV safety, skin comfort, car washing and driving. The rules and their limits are in `ActivityIndices` (web `activityIndices.ts`).
+7. Activities (`ActivitiesCard`): ratings for running, laundry, UV safety, skin comfort, car washing, driving and stargazing. The rules and their limits are in `ActivityIndices` (web `activityIndices.ts`).
 
 ### 8.5 Chart view
 The chart view is `ui/mobile/weather/chart/ChartViewScreen.kt` on Android and `ChartView.svelte` on the web. The shared math (`chartDays`, `chartDayMaxIndex`) is in `ui/chart/ChartViewMath.kt` (web `utils/chartView.ts`). The data comes from `WeatherData.chartHourly` (`ChartHour`).

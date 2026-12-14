@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { DailyForecast, WeatherData } from './weatherData';
+import { moonIllumination } from './moon';
 
 // NOT_NEEDED: only for sun protection at night
 export type ActivityTier = 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'NOT_NEEDED';
@@ -16,6 +17,8 @@ export interface ActivityIndices {
 	carWash: ActivityTier;
 	/** Weather only (no traffic): ice, snow, fog, heavy rain, strong gusts */
 	driving: ActivityTier;
+	/** Night-sky clarity from cloud cover, precipitation, visibility and moon brightness */
+	stargazing: ActivityTier;
 }
 
 /** The activity tiers for `data`; `isDay` is false between sunset and sunrise. */
@@ -31,7 +34,8 @@ export function computeActivityIndices(data: WeatherData, isDay: boolean): Activ
 		uvSafety: uvTier(uv, isDay),
 		skinComfort: skinTier(data.dewPoint?.celsius ?? 10, data.humidity),
 		carWash: carWashTier(tempC, precipMm, data.dailyForecast ?? []),
-		driving: drivingTier(data.weatherCode, data.visibility, data.windGust?.metersPerSecond ?? null, tempC, precipMm)
+		driving: drivingTier(data.weatherCode, data.visibility, data.windGust?.metersPerSecond ?? null, tempC, precipMm),
+		stargazing: stargazingTier(data.cloudCover ?? null, precipMm, data.visibility ?? null, moonIllumination(data.timestamp ?? Date.now()).fraction)
 	};
 }
 
@@ -91,4 +95,20 @@ function uvTier(uv: number, isDay: boolean): ActivityTier {
 	if (uv < 6) return 'GOOD';
 	if (uv < 8) return 'FAIR';
 	return 'POOR';
+}
+
+function stargazingTier(cloudCover: number | null, precipMm: number, visibilityM: number | null, moonFraction: number): ActivityTier {
+	const clouds = cloudCover ?? 50;
+	const vis = visibilityM ?? Infinity;
+	let tier: ActivityTier;
+	if (precipMm > 0 || clouds > 70 || vis < 2000) {
+		tier = 'POOR';
+	} else if (clouds > 40 || vis < 5000 || moonFraction > 0.85) {
+		tier = 'FAIR';
+	} else if (clouds > 15 || vis < 10000 || moonFraction > 0.4) {
+		tier = 'GOOD';
+	} else {
+		tier = 'EXCELLENT';
+	}
+	return tier;
 }

@@ -109,6 +109,7 @@
     <string name="activity_skin_comfort">Skin Comfort</string>
     <string name="activity_car_wash">Car Washing</string>
     <string name="activity_driving">Driving</string>
+    <string name="activity_stargazing">Stargazing</string>
     <string name="activity_tier_excellent">Excellent</string>
     <string name="activity_tier_good">Good</string>
     <string name="activity_tier_fair">Fair</string>

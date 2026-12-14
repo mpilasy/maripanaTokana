@@ -18,6 +18,8 @@ class ActivityIndicesTest {
         weatherCode: Int = 0,
         visibility: Int? = 10000,
         gustMs: Double? = null,
+        cloudCover: Int? = 10,
+        timestamp: Long = 1704974400000L, // 2024-01-11 12:00 UTC (new moon)
         // The chance of rain or snow (%) of today, tomorrow and the day after
         dailyChances: List<Int> = emptyList(),
     ): WeatherData {
@@ -36,7 +38,7 @@ class ActivityIndicesTest {
             windGust = gustMs?.let { WindSpeed.fromMetersPerSecond(it) },
             rain = if (rainMm > 0) Precipitation.fromMm(rainMm) else null,
             snow = null,
-            cloudCover = 10,
+            cloudCover = cloudCover,
             uvIndex = uvIndex,
             visibility = visibility,
             sunrise = 0,
@@ -49,7 +51,7 @@ class ActivityIndicesTest {
                     precipitation = Precipitation.fromMm(0.0), uvIndexMax = uvIndex,
                 )
             },
-            timestamp = System.currentTimeMillis()
+            timestamp = timestamp
         )
     }
 
@@ -129,5 +131,20 @@ class ActivityIndicesTest {
         assertEquals(ActivityTier.FAIR, indices(mockWeatherData(tempC = 0.5, rainMm = 0.3, weatherCode = 61)).driving)
         // No visibility or gust data: the weather code alone decides
         assertEquals(ActivityTier.EXCELLENT, indices(mockWeatherData(visibility = null, gustMs = null)).driving)
+    }
+
+    @Test
+    fun stargazing_followsCloudsVisibilityPrecipAndMoon() {
+        val newMoon = 1704974400000L // 2024-01-11 12:00 UTC
+        val quarterMoon = 1362441600000L // 2013-03-05 00:00 UTC (~48% lit)
+        val fullMoon = 1706205600000L // 2024-01-25 18:00 UTC (~100% lit)
+        assertEquals(ActivityTier.EXCELLENT, indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.GOOD, indices(mockWeatherData(cloudCover = 25, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.GOOD, indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = quarterMoon)).stargazing)
+        assertEquals(ActivityTier.FAIR, indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = fullMoon)).stargazing)
+        assertEquals(ActivityTier.FAIR, indices(mockWeatherData(cloudCover = 55, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.POOR, indices(mockWeatherData(cloudCover = 80, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.POOR, indices(mockWeatherData(cloudCover = 5, rainMm = 0.2, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.POOR, indices(mockWeatherData(cloudCover = 5, visibility = 1500, timestamp = newMoon)).stargazing)
     }
 }

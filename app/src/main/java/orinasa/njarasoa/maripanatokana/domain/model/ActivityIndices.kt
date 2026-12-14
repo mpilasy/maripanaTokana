@@ -22,6 +22,8 @@ data class ActivityIndices(
     val carWash: ActivityTier,
     /** Weather only (no traffic): ice, snow, fog, heavy rain, strong gusts */
     val driving: ActivityTier,
+    /** Night-sky clarity from cloud cover, precipitation, visibility and moon brightness */
+    val stargazing: ActivityTier,
 ) {
     companion object {
         // Twin: web/src/lib/domain/activityIndices.ts
@@ -38,6 +40,7 @@ data class ActivityIndices(
                 skinComfort = skinTier(data.dewPoint.celsius, data.humidity),
                 carWash = carWashTier(tempC, precipMm, data.dailyForecast),
                 driving = drivingTier(data.weatherCode, data.visibility, data.windGust?.metersPerSecond, tempC, precipMm),
+                stargazing = stargazingTier(data.cloudCover, precipMm, data.visibility, Moon.illumination(data.timestamp).fraction),
             )
         }
 
@@ -98,6 +101,18 @@ data class ActivityIndices(
             uv < 6.0 -> ActivityTier.GOOD
             uv < 8.0 -> ActivityTier.FAIR
             else -> ActivityTier.POOR
+        }
+
+        private fun stargazingTier(cloudCover: Int?, precipMm: Double, visibilityM: Int?, moonFraction: Double): ActivityTier {
+            val clouds = cloudCover ?: 50
+            val vis = visibilityM ?: Int.MAX_VALUE
+            val tier = when {
+                precipMm > 0.0 || clouds > 70 || vis < 2000 -> ActivityTier.POOR
+                clouds > 40 || vis < 5000 || moonFraction > 0.85 -> ActivityTier.FAIR
+                clouds > 15 || vis < 10000 || moonFraction > 0.40 -> ActivityTier.GOOD
+                else -> ActivityTier.EXCELLENT
+            }
+            return tier
         }
     }
 }
