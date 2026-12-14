@@ -52,7 +52,7 @@
     <string name="last_known_location">Ny toerana azo farany no ampiasaina</string>
     <string name="updated_time">Nalaina tamin\'ny %1$s</string>
     <string name="place_weather_age_now">vao izao</string>
-    <string name="place_weather_age_minutes">%1$s min lasa</string>
+    <string name="place_weather_age_minutes">%1$sm lasa</string>
     <string name="feels_like">Ohatry ny</string>
     <string name="no_precip">Tsy misy orana</string>
     <string name="precip_chance">Mety %1$s</string>
@@ -74,8 +74,8 @@
     <string name="daylight_hours_other">Adiny %1$s</string>
     <string name="daylight_minutes_one">%1$s minitra</string>
     <string name="daylight_minutes_other">%1$s minitra</string>
-    <string name="daylight_seconds_one">%1$s segondra</string>
-    <string name="daylight_seconds_other">%1$s segondra</string>
+    <string name="daylight_seconds_one">%1$ss</string>
+    <string name="daylight_seconds_other">%1$ss</string>
     <string name="daylight_longer">Mihoatra %1$s</string>
     <string name="daylight_shorter">Latsaka %1$s</string>
     <string name="detail_first_light">Hazavana voalohany</string>
