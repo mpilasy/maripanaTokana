@@ -8,6 +8,15 @@ Versions with no change that users can see are not listed. There is no 1.4.2: th
 
 ## [Unreleased]
 
+## [2026.12.14.01] - 2026-12-14
+
+- Phone, TV and web: the Pressure tile in Current Conditions now shows whether pressure is rising, steady or falling over the next 3 hours.
+- Phone, TV and web: Settings now lets you choose a 12-hour or 24-hour clock, or follow the system default.
+- Phone and web: the Activities card adds a Stargazing rating at night (based on cloud cover, rain or snow, visibility and moon brightness). Rows that do not apply to the time of day are hidden: Drying laundry and Sun protection show by day, and Stargazing shows at night.
+- Phone and web: the Sun tile in Sky & Air now shows how much longer or shorter today's daylight is than yesterday's, along with first light and last light (civil twilight).
+- Phone, TV and web: the saved places list now shows each place's cached temperature, weather icon and age in minutes when the saved reading is less than 4 hours old.
+- Technical: SvelteKit 3.5.3, adapter-node 6.0.7, Svelte 5.61.0 and Vite 8.4.3 (web).
+
 ## [2026.12.04.01] - 2026-12-04
 
 - New version names: the date of the release and a number for that day, for example 2026.12.04.01. Updates work as before.
