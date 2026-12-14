@@ -10,7 +10,7 @@ The store has 6 phone screenshots per language and 3 TV screenshots.
 
 The screenshots reach F-Droid with the next release tag. A push of screenshots does not start a release.
 
-The only other store image is `fastlane/metadata/android/en-US/images/icon.png` (512x512). See [FDROID.md](./FDROID.md) for the release process.
+The only other store image is `fastlane/metadata/android/en-US/images/icon.png` (512x512). See [RELEASES.md](./RELEASES.md) for the release process.
 
 ## The Screens
 

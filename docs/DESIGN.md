@@ -397,6 +397,11 @@ The alert banner merges the source badges of all alerts. When there is more than
 | Play Services | Included | Not included |
 | Build command | `./gradlew assembleStandardRelease` | `./gradlew assembleFdroidRelease` |
 
+The location providers differ:
+
+- `PlayServicesLocationProvider` (`standard`): the fused provider with balanced power accuracy and a 10 s timeout for a fresh fix.
+- `NativeLocationProvider` (`fdroid`): Android `LocationManager`. The last location is the newer of the GPS and network fixes when less than 24 hours old. A fresh fix is the first one from the GPS, network or passive provider, with a 30 s timeout; after a timeout, it falls back to a fix that is less than 24 hours old.
+
 ---
 
 ## 16. Build configuration

@@ -355,4 +355,4 @@ After a test, record: the device (model and API level), the app version (version
 1. Check that all tests pass.
 2. Capture the screenshots for all 8 languages.
 3. Write down the issues you found.
-4. Release as described in [FDROID.md](FDROID.md#releases).
+4. Release as described in [RELEASES.md](RELEASES.md).

@@ -97,7 +97,7 @@ Release builds are signed only when `keystore.properties` exists or the `KEYSTOR
 
 To build and run the web app, see [web/README.md](web/README.md).
 
-For the F-Droid build rules and the release process, see [docs/FDROID.md](docs/FDROID.md).
+For the F-Droid build rules, see [docs/FDROID.md](docs/FDROID.md). For the release process, see [docs/RELEASES.md](docs/RELEASES.md).
 
 ## Translations
 
@@ -141,7 +141,8 @@ WorkManager adds the permissions it needs to refresh the widgets: `WAKE_LOCK`, `
 - [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md): the rules of behavior in the project.
 - [SECURITY.md](.github/SECURITY.md): how to report a security problem.
 - [docs/DESIGN.md](docs/DESIGN.md): the design of the Android and web apps.
-- [docs/FDROID.md](docs/FDROID.md): F-Droid build rules and the release process.
+- [docs/FDROID.md](docs/FDROID.md): F-Droid build rules and metadata.
+- [docs/RELEASES.md](docs/RELEASES.md): version names, release steps, betas and release workflow.
 - [docs/TESTING.md](docs/TESTING.md): how to test the Android and web apps.
 - [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md): how to take the store screenshots.
 - [web/README.md](web/README.md): how to build and run the web app.
