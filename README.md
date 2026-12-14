@@ -25,7 +25,7 @@ Below it, all cards stay open in one scrolling column:
 
 - The hourly forecast (24 hours) and the 10-day forecast. Both have tabs for conditions, heat index and wind chill, precipitation, wind, pressure, humidity, UV and air quality, each with a chart. The 10-day forecast also shows what changed since yesterday's forecast, and the normal highs and lows. The chart button on each of the two cards opens the chart view, with up to 240 hours, or the 10 days, in stacked panels that scroll together.
 - A rain and snow nowcast for the next 2 hours, at the top of the hourly card, when rain or snow is expected (Open-Meteo only).
-- Current conditions: the temperature with the heat index or wind chill, precipitation, wind and gusts, pressure, humidity and dew point.
+- Current conditions: the temperature with the heat index or wind chill, precipitation, wind and gusts, pressure with its 3-hour trend, humidity and dew point.
 - Sky & Air: the sun and the moon, the sun's declination, air quality with each pollutant (and pollen in Europe), UV, cloud cover and visibility.
 - Sea: waves, swell, sea temperature and tides, where the place has sea data. The values are estimates, not for navigation.
 - Activities: ratings for running, drying laundry, sun protection, skin comfort, car washing and driving.

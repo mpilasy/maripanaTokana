@@ -35,3 +35,23 @@ value class Pressure private constructor(val hPa: Double) {
         fun fromInHg(inHg: Double): Pressure = Pressure(inHg / 0.02953)
     }
 }
+
+enum class PressureTrend { RISING, STEADY, FALLING }
+
+const val PRESSURE_TREND_THRESHOLD_HPA = 1.5
+const val PRESSURE_TREND_HOUR_INDEX = 2
+
+/** Barometric tendency comparing current pressure with the forecast ~3 hours ahead. */
+fun pressureTrend(current: Pressure, future: Pressure?): PressureTrend? {
+    val result = if (future == null || !current.hPa.isFinite() || !future.hPa.isFinite()) {
+        null
+    } else {
+        val delta = future.hPa - current.hPa
+        when {
+            delta >= PRESSURE_TREND_THRESHOLD_HPA -> PressureTrend.RISING
+            delta <= -PRESSURE_TREND_THRESHOLD_HPA -> PressureTrend.FALLING
+            else -> PressureTrend.STEADY
+        }
+    }
+    return result
+}

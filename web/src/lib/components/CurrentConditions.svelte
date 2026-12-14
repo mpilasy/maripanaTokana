@@ -9,7 +9,7 @@
 	import { isDaytime, type WeatherData } from '#lib/domain/weatherData.js';
 	import { precipIconCode } from '#lib/domain/precipOutlook.js';
 	import { getCardinalDirection, WindSpeed } from '#lib/domain/windSpeed.js';
-	import { Pressure } from '#lib/domain/pressure.js';
+	import { Pressure, PRESSURE_TREND_HOUR_INDEX, pressureTrend } from '#lib/domain/pressure.js';
 	import { AQI_TIER_COLORS, aqiDialPosition, type AirQualityIndex } from '#lib/domain/airQuality.js';
 	import { UV_TIER_COLORS, uvColorFor, uvDialPosition, type UvTier } from '#lib/domain/uv.js';
 	import DetailCard from './DetailCard.svelte';
@@ -84,6 +84,13 @@
 	let windDual = $derived(data.windSpeed.displayDual(metricPrimary));
 	let gustDual = $derived(data.windGust?.displayDual(metricPrimary));
 	let pressDual = $derived(data.pressure.displayDual(metricPrimary));
+	let pressTrend = $derived(pressureTrend(data.pressure, data.hourlyForecast[PRESSURE_TREND_HOUR_INDEX]?.pressure));
+	let pressTrendText = $derived(
+		pressTrend === 'rising' ? `↗ ${$_('pressure_trend_rising')}`
+		: pressTrend === 'steady' ? `→ ${$_('pressure_trend_steady')}`
+		: pressTrend === 'falling' ? `↘ ${$_('pressure_trend_falling')}`
+		: null
+	);
 	let dewDual = $derived(data.dewPoint.displayDual(metricPrimary));
 	let visDual = $derived(visibilityDisplay(data.visibility, metricPrimary));
 	let precipDual = $derived((data.snow ?? data.rain)?.displayDual(metricPrimary));
@@ -306,9 +313,10 @@
 	</DetailCard>
 {/snippet}
 
-<!-- The sea-level pressure on a dial -->
+<!-- The sea-level pressure on a dial, and the 3-hour barometric trend -->
 {#snippet pressureTile()}
-	<DetailCard title={$_('detail_pressure')} value={loc(pressDual[0])} {onToggleUnits}>
+	<DetailCard title={$_('detail_pressure')} value={loc(pressDual[0])} {onToggleUnits}
+		footerSnippet={pressTrendText ? pressureTrendFooter : undefined}>
 		{#snippet centerDialSnippet()}
 			{@const [n, u] = splitUnit(pressDual[0])}
 			<Gauge fraction={(data.pressure.hPa - PRESSURE_MIN_HPA) / (PRESSURE_MAX_HPA - PRESSURE_MIN_HPA)} color="#9B8FFF">
@@ -318,6 +326,12 @@
 			</Gauge>
 		{/snippet}
 	</DetailCard>
+{/snippet}
+
+{#snippet pressureTrendFooter()}
+	{#if pressTrendText}
+		<LabeledValue label={$_('detail_pressure_trend')} value={pressTrendText} centered />
+	{/if}
 {/snippet}
 
 <!-- The humidity on a dial, and the dew point -->

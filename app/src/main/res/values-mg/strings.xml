@@ -120,6 +120,10 @@
     <string name="detail_wind">Rivotra</string>
     <string name="detail_wind_gust">Tadio</string>
     <string name="detail_pressure">Tsindry Atmosferika</string>
+    <string name="detail_pressure_trend">Fironana</string>
+    <string name="pressure_trend_rising">Miakatra</string>
+    <string name="pressure_trend_steady">Tsy miova</string>
+    <string name="pressure_trend_falling">Midina</string>
     <string name="detail_humidity">Hamandoana</string>
     <string name="detail_dewpoint">Maripàna manando</string>
     <string name="detail_heat_index">Hafanana tsapa</string>

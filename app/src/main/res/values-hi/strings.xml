@@ -117,6 +117,10 @@
     <string name="detail_wind">हवा</string>
     <string name="detail_wind_gust">हवा का झोंका</string>
     <string name="detail_pressure">दबाव</string>
+    <string name="detail_pressure_trend">रुझान</string>
+    <string name="pressure_trend_rising">बढ़ रहा है</string>
+    <string name="pressure_trend_steady">स्थिर</string>
+    <string name="pressure_trend_falling">गिर रहा है</string>
     <string name="detail_humidity">आर्द्रता</string>
     <string name="detail_dewpoint">ओस अंक</string>
     <string name="detail_heat_index">ताप सूचकांक</string>

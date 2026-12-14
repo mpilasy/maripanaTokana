@@ -52,9 +52,12 @@ import orinasa.njarasoa.maripanatokana.domain.model.AlertLevel
 import orinasa.njarasoa.maripanatokana.domain.model.AqiStandard
 import orinasa.njarasoa.maripanatokana.domain.model.AqiTier
 import orinasa.njarasoa.maripanatokana.domain.model.Moon
+import orinasa.njarasoa.maripanatokana.domain.model.PRESSURE_TREND_HOUR_INDEX
+import orinasa.njarasoa.maripanatokana.domain.model.PressureTrend
 import orinasa.njarasoa.maripanatokana.domain.model.Seasons
 import orinasa.njarasoa.maripanatokana.domain.model.ThermalIndices
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherData
+import orinasa.njarasoa.maripanatokana.domain.model.pressureTrend
 import orinasa.njarasoa.maripanatokana.ui.common.latitudeText
 import orinasa.njarasoa.maripanatokana.ui.common.clockPattern
 import orinasa.njarasoa.maripanatokana.ui.common.uses24HourClock
@@ -168,6 +171,12 @@ internal fun DetailsScreen(data: WeatherData) {
     val (windP, windS) = data.windSpeed.displayDual(metric)
     val gust = data.windGust?.displayDual(metric)
     val (pressureP, pressureS) = data.pressure.displayDual(metric)
+    val pressureTrendText = when (pressureTrend(data.pressure, data.hourlyForecast.getOrNull(PRESSURE_TREND_HOUR_INDEX)?.pressure)) {
+        PressureTrend.RISING -> "↗ ${stringResource(R.string.pressure_trend_rising)}"
+        PressureTrend.STEADY -> "→ ${stringResource(R.string.pressure_trend_steady)}"
+        PressureTrend.FALLING -> "↘ ${stringResource(R.string.pressure_trend_falling)}"
+        null -> null
+    }
     val (dewP, dewS) = data.dewPoint.displayDual(metric)
     val direction = data.windDeg?.let { "${directions[((it * 16 + 180) / 360) % 16]} ($it°)" }
     val uvTier = data.uvIndex?.let { uv -> uvLabels[listOf(3.0, 6.0, 8.0, 11.0).count { uv >= it }] }
@@ -188,7 +197,7 @@ internal fun DetailsScreen(data: WeatherData) {
         listOf(
             { m -> Tile(stringResource(R.string.detail_wind), windP, windS, m, extra = direction) },
             { m -> Tile(stringResource(R.string.detail_wind_gust), gust?.first ?: "--", gust?.second, m) },
-            { m -> Tile(stringResource(R.string.detail_pressure), pressureP, pressureS, m) },
+            { m -> Tile(stringResource(R.string.detail_pressure), pressureP, pressureS, m, extra = pressureTrendText) },
             { m -> Tile(stringResource(R.string.detail_humidity), data.humidity?.let { "$it%" } ?: "--", null, m, extra = "${stringResource(R.string.detail_dewpoint)}: ${ltr("$dewP · $dewS")}") },
             { m ->
                 Tile(stringResource(R.string.detail_uv_index), data.uvIndex?.let { "%.1f".format(Locale.US, it) } ?: "--", uvTier, m,

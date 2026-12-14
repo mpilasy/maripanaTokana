@@ -117,6 +117,10 @@
     <string name="detail_wind">الرياح</string>
     <string name="detail_wind_gust">هبّات الرياح</string>
     <string name="detail_pressure">الضغط الجوي</string>
+    <string name="detail_pressure_trend">الاتجاه</string>
+    <string name="pressure_trend_rising">في ارتفاع</string>
+    <string name="pressure_trend_steady">مستقر</string>
+    <string name="pressure_trend_falling">في انخفاض</string>
     <string name="detail_humidity">الرطوبة</string>
     <string name="detail_dewpoint">نقطة الندى</string>
     <string name="detail_heat_index">مؤشر الحرارة</string>

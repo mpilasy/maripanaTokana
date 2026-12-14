@@ -120,6 +120,10 @@
     <string name="detail_wind">Wind</string>
     <string name="detail_wind_gust">Wind Gust</string>
     <string name="detail_pressure">Pressure</string>
+    <string name="detail_pressure_trend">Trend</string>
+    <string name="pressure_trend_rising">Rising</string>
+    <string name="pressure_trend_steady">Steady</string>
+    <string name="pressure_trend_falling">Falling</string>
     <string name="detail_humidity">Humidity</string>
     <string name="detail_dewpoint">Dew Point</string>
     <string name="detail_heat_index">Heat Index</string>

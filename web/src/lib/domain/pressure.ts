@@ -30,3 +30,24 @@ export class Pressure {
 		return new Pressure(inHg / 0.02953);
 	}
 }
+
+export type PressureTrend = 'rising' | 'steady' | 'falling';
+
+export const PRESSURE_TREND_THRESHOLD_HPA = 1.5;
+export const PRESSURE_TREND_HOUR_INDEX = 2;
+
+/** Barometric tendency comparing current pressure with the forecast ~3 hours ahead. */
+export function pressureTrend(current: Pressure, future: Pressure | null | undefined): PressureTrend | null {
+	let result: PressureTrend | null = null;
+	if (future != null && Number.isFinite(current.hPa) && Number.isFinite(future.hPa)) {
+		const delta = future.hPa - current.hPa;
+		if (delta >= PRESSURE_TREND_THRESHOLD_HPA) {
+			result = 'rising';
+		} else if (delta <= -PRESSURE_TREND_THRESHOLD_HPA) {
+			result = 'falling';
+		} else {
+			result = 'steady';
+		}
+	}
+	return result;
+}

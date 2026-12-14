@@ -190,9 +190,12 @@ import orinasa.njarasoa.maripanatokana.domain.model.aqiDialPosition
 import orinasa.njarasoa.maripanatokana.domain.model.uvDialPosition
 import orinasa.njarasoa.maripanatokana.domain.model.AirQualityIndex
 import orinasa.njarasoa.maripanatokana.domain.model.HourlyForecast
+import orinasa.njarasoa.maripanatokana.domain.model.PRESSURE_TREND_HOUR_INDEX
+import orinasa.njarasoa.maripanatokana.domain.model.PressureTrend
 import orinasa.njarasoa.maripanatokana.domain.model.Temperature
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherData
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherSource
+import orinasa.njarasoa.maripanatokana.domain.model.pressureTrend
 import orinasa.njarasoa.maripanatokana.domain.model.WindSpeed
 import orinasa.njarasoa.maripanatokana.domain.model.showWindArrow
 import orinasa.njarasoa.maripanatokana.domain.model.localDate
@@ -2924,10 +2927,17 @@ private fun GustTile(data: WeatherData, metricPrimary: Boolean, localizeDigits: 
         } })
 }
 
-/** The sea-level pressure on a dial. */
+/** The sea-level pressure on a dial, and the 3-hour barometric trend. */
 @Composable
 private fun PressureTile(data: WeatherData, metricPrimary: Boolean, localizeDigits: (String) -> String, onToggleUnits: () -> Unit, modifier: Modifier) {
     val (pressP, pressS) = data.pressure.displayDual(metricPrimary)
+    val trend = pressureTrend(data.pressure, data.hourlyForecast.getOrNull(PRESSURE_TREND_HOUR_INDEX)?.pressure)
+    val trendText = when (trend) {
+        PressureTrend.RISING -> "↗ ${stringResource(R.string.pressure_trend_rising)}"
+        PressureTrend.STEADY -> "→ ${stringResource(R.string.pressure_trend_steady)}"
+        PressureTrend.FALLING -> "↘ ${stringResource(R.string.pressure_trend_falling)}"
+        null -> null
+    }
     DetailCard(localizeDigits(pressP), modifier,
         title = stringResource(R.string.detail_pressure), secondaryValue = localizeDigits(pressS), onToggleUnits = onToggleUnits,
         centerDial = { dialModifier ->
@@ -2939,6 +2949,9 @@ private fun PressureTile(data: WeatherData, metricPrimary: Boolean, localizeDigi
                 DialValue(localizeDigits(n), u, localizeDigits(pressS))
                 DialEnds(dialEnd(lowP, localizeDigits), dialEnd(highP, localizeDigits), dialEnd(lowS, localizeDigits), dialEnd(highS, localizeDigits))
             }
+        },
+        footer = trendText?.let { text ->
+            @Composable { LabeledValue(stringResource(R.string.detail_pressure_trend), text, centered = true) }
         })
 }
 

@@ -117,6 +117,10 @@
     <string name="detail_wind">风速</string>
     <string name="detail_wind_gust">阵风</string>
     <string name="detail_pressure">气压</string>
+    <string name="detail_pressure_trend">趋势</string>
+    <string name="pressure_trend_rising">上升</string>
+    <string name="pressure_trend_steady">稳定</string>
+    <string name="pressure_trend_falling">下降</string>
     <string name="detail_humidity">湿度</string>
     <string name="detail_dewpoint">露点</string>
     <string name="detail_heat_index">酷热指数</string>

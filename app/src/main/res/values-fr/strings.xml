@@ -117,6 +117,10 @@
     <string name="detail_wind">Vent</string>
     <string name="detail_wind_gust">Rafale</string>
     <string name="detail_pressure">Pression</string>
+    <string name="detail_pressure_trend">Tendance</string>
+    <string name="pressure_trend_rising">En hausse</string>
+    <string name="pressure_trend_steady">Stable</string>
+    <string name="pressure_trend_falling">En baisse</string>
     <string name="detail_humidity">Humidité</string>
     <string name="detail_dewpoint">Point de rosée</string>
     <string name="detail_heat_index">Indice de chaleur</string>
