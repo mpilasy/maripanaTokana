@@ -42,8 +42,8 @@ The app shows current conditions, an hourly forecast, a 10-day forecast, the sun
 | UI | Jetpack Compose (BOM 2026.09.00) | SvelteKit 3, Svelte 5 |
 | Widgets | Glance 1.2.0 | none |
 | Dependency injection | Hilt 2.60.1 | none (Svelte stores) |
-| Networking | Retrofit 2.11.0 + OkHttp 4.12.0 | `fetch` with a timeout helper (`api/http.ts`) |
-| Serialization | Kotlinx Serialization 1.12.0 | JSON |
+| Networking | Retrofit 2.11.0 + OkHttp 4.12.0 | `fetch` with `AbortSignal.timeout` (shared helpers in `api/http.ts`) |
+| Serialization | Kotlinx Serialization 1.13.0 | JSON |
 | Location | Play Services 21.4.0 (standard flavor) / `LocationManager` (F-Droid flavor) | `navigator.geolocation` |
 | Background work | WorkManager 2.12.0 | none |
 | Permissions | Accompanist Permissions 0.37.3 (standard flavor) | browser prompt |
@@ -77,7 +77,7 @@ Both platforms use the same names. The table shows the main parts only.
 
 Android: the flavor code is in `app/src/standard/` (Play Services, Accompanist) and `app/src/fdroid/` (native `LocationManager`, no Play Services). Each flavor has `LocationModule`, a location provider, `PermissionHandler`, `WidgetWeatherFetcher` and `DefaultSettings`. Versions are in `gradle/libs.versions.toml`.
 
-Web: `lib/actions/` has the Svelte actions (`longPress`, `dragScroll`). `lib/share.ts` captures screenshots. `lib/credits.ts` and `lib/deviceInfo.ts` feed the About page. `lib/installHint.ts` decides when to show the iOS Install link.
+Web: `lib/actions/` has the Svelte actions (`longPress`, `dragScroll`). `lib/share.ts` captures screenshots. `lib/credits.ts` and `lib/deviceInfo.ts` feed the About page. `lib/installHint.ts` keeps the browser install prompt for the "Add to Home screen" badge on the About page, and decides when Help shows the install steps (iOS only).
 
 ---
 
@@ -105,7 +105,7 @@ The current location is the device position. Android gets it from `LocationProvi
 
 The empty heart in the header saves the preview as a favorite, and the full heart removes the favorite. To rename a favorite, the user holds its name (`RenameLocationDialog`). Web: the favorites are in `localStorage`.
 
-A tap on the place name, or on the arrow before it, opens the list of places. The current location comes first, then the favorites, nearest first, each with its distance. A pencil in the list renames a favorite. The pin in the header goes back to the current location.
+When there is at least one favorite, a tap on the place name, or on the arrow before it, opens the list of places. The current location comes first, then the favorites, nearest first, each with its distance. A pencil in the list renames a favorite. The pin in the header goes back to the current location.
 
 A shared place opens as a preview on both platforms, and a Plus Code works too.
 - Android: `geo:` links, map links (Google, OpenStreetMap, Apple) and coordinates shared as text (`ACTION_SEND`, `SharedLocationParser`).
@@ -113,7 +113,7 @@ A shared place opens as a preview on both platforms, and a Plus Code works too.
 
 ### 4.2 Fetch sequence
 1. The last saved weather for the place shows at once. Android: `WeatherCache` (one JSON file per place). Web: `weatherSnapshot.ts` (`weather_snapshot_v2`, also for offline use).
-2. The weather, the air quality (Open-Meteo only), the place name and the country load at the same time.
+2. The weather, the air quality (Open-Meteo only), the sea, the place name and the country load at the same time.
 3. The alerts load after the weather shows, and merge in when they come. Results for other coordinates are dropped.
 
 Android: the device fix has two steps. `getLastLocation()` returns the cached position at once, and `getFreshLocation()` gets a new position in the background. The weather loads again if the position moved more than 5 km or step 1 gave nothing. The whole fetch has a 45-second timeout.
@@ -124,7 +124,7 @@ The weather loads again on pull to refresh, on a tap on the update time, or when
 
 ### 4.3 Old location fix
 
-A fix keeps its time. It is old when it is more than 30 minutes old, or when the fresh request failed and the app uses the cached fix (Android: `LocationFix.fallback`; web: `cached_location` in `localStorage` and the `lastKnownLocation` store). If the weather on screen is for an old device fix, the header shows "Using last known location · 14:05" under the place. The time is the fix time, in the format of the "Updated" line. The TV home shows the same line. Saved places and previews never show it.
+A fix keeps its time. It is old when the fresh request failed and the app uses the cached fix (Android: `LocationFix.fallback`; web: `cached_location` in `localStorage` and the `lastKnownLocation` store). Android: a fix that is more than 30 minutes old is also old. If the weather on screen is for an old device fix, the header shows "Using last known location · 14:05" under the place. The time is the fix time, in the format of the "Updated" line. The TV home shows the same line. Saved places and previews never show it.
 
 ---
 
@@ -161,7 +161,7 @@ The app also keeps old forecasts to find what changed since yesterday (Android `
 
 Pirate Weather has no air quality, so the Air quality tabs do not show with that source.
 
-Place search uses the Open-Meteo Geocoding API first, with Nominatim as fallback. Nominatim also does the reverse lookup. A place name splits into a primary city name and a subtext with the region or country. The location details card shows the coordinates in DMS and decimal, and the Plus Code. Android: in Settings (Advanced mode), the user picks the system geocoder or Nominatim. The standard flavor uses the system geocoder by default, and the F-Droid flavor uses Nominatim.
+Place search uses the Open-Meteo Geocoding API first, with Nominatim as fallback. Web: Nominatim does the reverse lookup. A place name splits into a primary city name and a subtext with the region or country. The location details card shows the coordinates in DMS and decimal, and the Plus Code. Android: in Settings (Advanced mode), the user picks the system geocoder or Nominatim. With the system geocoder, the search is as above and the Android `Geocoder` does the reverse lookup. With Nominatim, Nominatim does the search and the reverse lookup. The standard flavor uses the system geocoder by default, and the F-Droid flavor uses Nominatim.
 
 Android: all services share one OkHttp client with a 10 MB HTTP cache (`cacheDir/http`) and a 40-second call timeout. To obey the Nominatim usage policy, `RateLimitedNominatimApiService` sends one request at a time, at most one each second. It keeps the last 32 reverse results by coordinates and language, because one refresh asks for the same place up to 3 times (name, name in Latin letters, country for the alerts).
 
@@ -188,13 +188,13 @@ All cards are always open, in one scrolling column (Android `WeatherContent.kt`,
 
 The background is a navy gradient (`#0E0B3D` to `#1A1565`) with the Blue Marble image at 12% opacity. The cards use glass surfaces on a dark scheme. Android keeps the colours in `ui/theme/Color.kt`. The web has the same values in CSS tokens in `+layout.svelte` (`--surface-section`, `--surface-tile`, `--surface-tile-highlight`, `--hairline`, `--hero-gradient`). The hero gradient is diagonal (`160deg`) on the web and vertical on Android.
 
-Web: the header is inline in `WeatherScreen.svelte`. The other components are in `lib/components/`, with the same names as on Android (`HeroCard`, `HourlyForecast`, `DailyForecast`, `CurrentConditions`, `SeaCard`, `ActivitiesCard`, `ChartView`, `Footer` and others).
+Web: the header is inline in `WeatherScreen.svelte`. The other components are in `lib/components/`. Some have the same names as on Android (`ActivitiesCard`, `NowcastCard`, `TemperatureChart`, `OverviewChart`, `WeatherAlertBanner` and others). Others hold code that is inline in `WeatherContent.kt` on Android (`HeroCard`, `HourlyForecast`, `DailyForecast`, `CurrentConditions`, `SeaCard`, `Footer`).
 
 ### 8.1 Header location switcher
 The header shows:
 - The place name with the region under it. An icon changes a name in another script to Latin letters.
 - A chip with the local time, if the place is in another time zone.
-- A grid icon that opens the location details card: place, DMS and decimal coordinates, and Plus Code. A tap on a line opens a map, and holding a line copies it.
+- A grid icon that opens the location details card: place, coordinates (shown in DMS, copied as decimal) and Plus Code. A tap on a line opens a map, and holding a line copies it.
 - The "Updated" line. A tap on it refreshes. If a refresh fails, a red line gives the reason.
 - The actions: search, then the heart and the pin (for a saved place or a preview only), then the settings gear (see 4.1).
 
@@ -206,25 +206,25 @@ While the app waits for the location, "Where are we?" cycles through the 8 langu
 The permission and error screens show their text in the app language, and also in the phone language if it is different. They offer "Choose a place" and "Open Settings".
 
 ### 8.3 Footer, language button and sharing
-The footer is outside the scrolling column and is always left-to-right. It has the display font name (a tap changes the font), the Help and About links, the version line (`v{version} • #{git hash} • {build time}`) and the language flag (a tap changes the language). Web: the footer also stays in view while the mouse is near the bottom edge or the footer has focus. On iOS only, it has an Install link (`InstallDialog`: Share, then Add to Home Screen).
+The footer is outside the scrolling column and is always left-to-right. It has the display font name (a tap changes the font), the Help and About links, the version line (`v{version}`) and the language flag (a tap changes the language). Web: the footer also stays in view while the mouse is near the bottom edge or the footer has focus.
 
-The chart view, Settings, Help and About show the language flag in a round button over the bottom right corner (`FloatingLanguageButton`, web `SettingsPage.svelte`). It stays on the right in every text direction, as in the footer. A tap shows the next language, and holding the button or its arrow lists all of them. The button takes no height from the page. Instead, the page keeps empty space under its content, so the end of the page can scroll out from under the button.
+The chart view, Settings, Help and About show the language flag in a round button over the bottom right corner (`FloatingLanguageButton`, web `SettingsPage.svelte`). It stays on the right in every text direction, as in the footer. A tap shows the next language. Holding the button, or a tap on its arrow, lists all of them. The button takes no height from the page. Instead, the page keeps empty space under its content, so the end of the page can scroll out from under the button.
 
 Each card has a share button. The shared image has the header, the card, and a footer with the app version and the web address (Android `combineBitmaps`, web `share.ts`; see 18.3).
 
 ### 8.4 Card order
 `WeatherContent.kt` (web `WeatherScreen.svelte`) shows the cards in this order:
 
-1. Alert banner and hero card. The banner shows when official alerts exist. The hero card shows the weather icon and description, the temperature (one decimal in Celsius), the low and high, and a share button. Under these, four tiles show the temperature in colour and the chance of rain at +0, +4, +8 and +12 hours.
-   - A side column shows the rain or snow outlook (`PrecipOutlook`, web `precipOutlook`). The nowcast value that covers the current time tells if rain or snow falls now. A start or stop inside the nowcast gets its time to the minute. After the end of the nowcast, the hourly weather codes decide.
-   - The side column also shows the US and EU AQI when the air quality is not good.
+1. Alert banner and hero card. The banner shows when official alerts exist. The hero card shows the weather icon and description, the temperature (one decimal in Celsius), the low and high, and a share button. Under these, four tiles show the weather icon, the temperature in colour and the chance of rain for the next full hour and 4, 8 and 12 hours after it.
+   - A line under the description shows the rain or snow outlook (`PrecipOutlook`, web `precipOutlook`). The nowcast value that covers the current time tells if rain or snow falls now. A start or stop inside the nowcast gets its time to the minute. After the end of the nowcast, the hourly weather codes decide.
+   - A side column shows the US and EU AQI when the air quality is not good, and the UV index when it is moderate or higher.
    - `TemperatureTrend` shows the largest temperature change in the next 6 hours if it is over 5 °C (9 °F). The limit is the same whichever unit shows first.
    - `HighVsNormal` compares today's high with the 10-year normal if they differ by 2 °C or more.
 2. Hourly Forecast, for the next 24 hours. A button in the title row opens the chart view (8.5). If the source is Open-Meteo and rain or snow comes in the next 2 hours, the nowcast card (`NowcastCard`) shows first.
    - The tabs (`ForecastTabs`) are Conditions, heat index, wind chill, precipitation, wind, pressure, humidity, UV and air quality. The heat index and wind chill tabs show only when an hour has the index, and the air quality tab only when air-quality data exists.
    - Each tab shows a row of cards that scrolls sideways, with a chart that scrolls with it (`ChartScrub`): `TemperatureChart` for Conditions and `OverviewChart` for the other tabs.
-3. 10-Day Forecast. It has the same tabs, with `DailyTemperatureChart` for Conditions, and its title button opens the chart view in the daily mode. A block on top (`ForecastChangesBlock`) lists up to 4 changes since yesterday's forecast. The cards and the daily temperature chart show the normal highs and lows.
-4. Current Conditions: 6 tiles. They are temperature with feels-like, precipitation with cloud cover, wind with a compass, gust, pressure with a gauge, and humidity with dew point. If the weather code tells the kind of precipitation (sleet, freezing rain or hail), the precipitation tile uses the icon of that code (`precipIconCode`).
+3. 10-Day Forecast. It has the same tabs, with `DailyTemperatureChart` for Conditions, and its title button opens the chart view in the daily mode. A block on top (`ForecastChangesBlock`) lists up to 4 changes since yesterday's forecast. The daily temperature chart shows the normal highs and lows.
+4. Current Conditions: 6 tiles. They are temperature on a dial from today's low to high (with the heat index or the wind chill when one applies), precipitation with the chance in the next hour, wind with a compass, gust, pressure with a gauge, and humidity with dew point. If the weather code tells the kind of precipitation (sleet, freezing rain or hail), the precipitation tile uses the icon of that code (`precipIconCode`).
 5. Sky & Air: the sun (day length, sunrise and sunset, and the noon sun), the moon (phase, rise and set, next new or full moon), the sun's declination with the days to the next solstice or equinox, air quality, UV, cloud cover and visibility. The air-quality tile opens `AirQualityDetailDialog` with the pollutants and the pollen.
 6. Sea, only when the place has sea data: waves, swell, sea temperature, and the next high and low tides, with a note that the values are estimates.
 7. Activities (`ActivitiesCard`): ratings for running, laundry, UV safety, skin comfort, car washing and driving. The rules and their limits are in `ActivityIndices` (web `activityIndices.ts`).
@@ -261,11 +261,11 @@ Rule: the TV has no weather source choice and no Advanced mode. Do not add them.
 A card with focus has a white border. OK opens the card, and Back returns to the card that had focus. A TV screen shows the same values as the phone, except where this section tells otherwise.
 
 The home screen (`TvActivity.kt`) has a panel on the left and two rows of cards on the right.
-- The panel shows the place, the old-fix line (see 4.3), the worst alert, the current weather, the time and the update time. Its buttons open Air quality, Current Conditions, Settings and About, and OK on the place opens Places.
+- The panel shows the place, the old-fix line (see 4.3), the worst alert, the current weather, the time and the update time. Its buttons open Air quality (when there is air-quality data), Current Conditions, Settings and About, and OK on the place opens Places.
 - OK on the update time loads the weather again. The old weather stays on screen until the new weather comes. If the load fails, the panel shows "Couldn't refresh".
 - The right side has one row of hourly cards and one row of daily cards. OK on a card opens its chart.
 
-The forecast times are in the time zone of the place. The update time and the fix time are in the time zone of the TV. If the place is in another time zone (`isRemoteTimezone`), the panel also shows the time of the place with a clock, and the weekday if the date is different. A TV icon then marks the TV's own times, and the hourly cards and the screensaver also show the TV time.
+The forecast times are in the time zone of the place. The update time and the fix time are in the time zone of the TV. If the place is in another time zone (`isRemoteTimezone`), the panel shows the time of the place with a clock, and the weekday if the date is different, instead of the TV time. A TV icon then marks the TV's own times, and the hourly cards and the screensaver also show the TV time.
 
 `TvChart.kt` has the hourly chart and the daily chart. Left and Right move the selected hour or day. In the hourly chart, Up and Down move one whole day. The screen shows one plot at a time, and OK shows the next plot.
 
@@ -273,7 +273,7 @@ Related values share a plot: temperature with dew point, heat index and wind chi
 
 `TvDetails.kt` has the current conditions: a row of two wide tiles (temperature, precipitation), then two rows of six tiles. The same file has the air-quality screen (both standards, pollutants, pollen) and the alerts screen with the full text.
 
-`TvPlaces.kt` has the search, the device location and the saved places, with the same storage as the phone. `TvSettings.kt` has the units, the language, Help, About and Licenses (see section 13).
+`TvPlaces.kt` has the search, the device location and the saved places, with the same storage as the phone. `TvSettings.kt` has the Settings page (units, language and Help) and the About and Licenses pages (see section 13).
 
 `TvDream.kt` is the screensaver, a `DreamService`. It shows the time, the weather of the place that the TV app shows, the worst alert and the next hours. The content drifts to prevent screen burn-in. A phone can also use this screensaver.
 
@@ -320,7 +320,7 @@ Both platforms have 23 font pairings: the system default, 21 Google Fonts pairin
 
 There are two Glance home-screen widgets. `WeatherWidget` (4x1) shows the city, the temperature in both units, the weather description and the refresh time. `WeatherWidgetLarge` (4x2) adds feels-like, humidity, wind and a 3-day forecast row.
 
-`WorkManager` updates the widgets every 30 minutes (`WeatherUpdateWorker`). The forecast comes from `BaseWidgetWeatherFetcher`, a standalone Retrofit fetcher without Hilt. The widgets always use Open-Meteo and the device location, not the active favorite or the chosen weather source. The flavor `WidgetWeatherFetcher` tries a fresh location fix first, then the saved coordinates.
+`WorkManager` updates the widgets every 30 minutes (`WeatherUpdateWorker`) while a widget is on the home screen. The forecast comes from `BaseWidgetWeatherFetcher`, a standalone Retrofit fetcher without Hilt. The widgets always use Open-Meteo (with the weather model of the app) and the device location, not the active favorite or the chosen weather source. The flavor `WidgetWeatherFetcher` uses the last known device position first (the standard flavor asks for a new fix when there is none), then the coordinates that the app saved.
 
 The same update loads the active alerts with the app's `WeatherRepository.fetchAlerts`, through the `WidgetEntryPoint` Hilt entry point, so the alert settings apply. The widgets show the alert count as a badge, and `WidgetCache.kt` keeps the alerts with the weather.
 
@@ -331,7 +331,7 @@ A tap on the widget opens the app. A tap on the time refreshes the widget: `Refr
 ## 12. Advanced mode
 
 Advanced mode is a switch in Settings (Android `ui/mobile/settings/SettingsScreen.kt`, saved as `settings_advanced_mode`; web `stores/advancedMode.ts`, `advanced_mode_enabled`). It stays on until the user turns it off. When it is on:
-- Settings shows the weather source and alerts sections, and on Android the location (geocoder) section.
+- Settings shows the weather source, alerts and location sections. Android: the location section has the geocoder choice. Web: it has only information about geocoding.
 - The main screen shows the alert sources that failed.
 
 Turning it off clears a place preview and loads the device weather again. Search and place previews work without Advanced mode.
@@ -340,15 +340,15 @@ Turning it off clears a place preview and loads the device weather again. Search
 
 ## 13. Settings and pluggable data sources
 
-The Settings screen always shows the Advanced mode switch and an About row. Web: it also shows the geocoding information. With Advanced mode on, Settings also has these controls:
+The Settings screen always shows the Advanced mode switch and an About row. With Advanced mode on, Settings also has these controls:
 - The weather source: Open-Meteo (the default, with no key) or Pirate Weather (an optional API key, with a test button next to it).
 - The weather model, for Open-Meteo only: Automatic (the default) or one model from `WEATHER_MODELS` (ECMWF IFS, ECMWF AIFS, GFS, ICON, Météo-France, UK Met Office, GEM, JMA). Each model has its own number of forecast days. Android: `WeatherModel.kt`. Web: `domain/weatherModel.ts`.
-- Android: the geocoding source, the system geocoder or Nominatim.
+- The location section. Android: the geocoding source, the system geocoder or Nominatim. Web: information about geocoding.
 - A main alerts switch and one switch for each of the 7 official alert sources.
 
-Settings, Help and About share the `SettingsPage` layout. Help has three sections: places and favorites; language, font and units; weather data.
+Settings, Help and About share the `SettingsPage` layout. Help has three sections: places and favorites; language, font and units; weather data. Web: on iOS, outside the installed app, Help also has an Install section.
 
-About shows the version, the hash and the UTC commit time (Android `BuildConfig.COMMIT_TIME`; web `__GIT_HASH__` and `__COMMIT_TIME__` from `vite.config.ts`). It also has the license, the Help and Licenses links, the source code and web links, and the device information (Android `DeviceInfo.kt`, web `lib/deviceInfo.ts`). A tap on the F-Droid or Obtainium badge shows a QR code that another phone can scan. A tap on the GitHub releases badge opens the releases page.
+About shows the version, the hash and the UTC commit time (Android `BuildConfig.COMMIT_TIME`; web `__GIT_HASH__` and `__COMMIT_TIME__` from `vite.config.ts`). It also has the license, the Help and Licenses links, the source code and web links, and the device information (Android `DeviceInfo.kt`, web `lib/deviceInfo.ts`). A tap on the source code link, the web link, or the F-Droid or Obtainium badge shows a QR code that another phone can scan. A tap on the GitHub releases badge opens the releases page.
 
 The Licenses page (`LicensesScreen`) has the credits for data, imagery, fonts and libraries (web: `lib/credits.ts`). A tap on a credit shows its licence text in the app (Android `R.raw`, web `static/licenses/`), or opens its licence page.
 
@@ -383,7 +383,7 @@ A MeteoAlarm alert shows only when its area names the area of the place:
 
 In Spain, Slovenia, Norway, Sweden, Estonia, Finland, Ukraine, Czechia and Poland, the alert areas are zones that place names cannot match, so these countries also use the whole-word rule. An exact match would need the MeteoAlarm zone shapes. The project does not use them, on purpose.
 
-The alert banner merges the source badges of all alerts, and each alert has its own expand and collapse control. Each source badge links to its alert. The banner is collapsed by default: orange for a watch, red for a warning or an emergency. The alerts load after the weather shows (see 4.2).
+The alert banner merges the source badges of all alerts. When there is more than one alert, each alert has its own expand and collapse control. Each source badge links to its alert. The banner is collapsed by default. Its colour is orange for a watch, red for a warning and purple for an emergency. The alerts load after the weather shows (see 4.2).
 
 ---
 
@@ -392,7 +392,7 @@ The alert banner merges the source badges of all alerts, and each alert has its 
 | | `standard` | `fdroid` |
 |---|---|---|
 | Location provider | `PlayServicesLocationProvider` | `NativeLocationProvider` |
-| Permissions UI | Accompanist Permissions | Simple native dialogs |
+| Permissions UI | Accompanist Permissions | Activity Result API (system permission request) |
 | Default geocoder | System geocoder | Nominatim |
 | Play Services | Included | Not included |
 | Build command | `./gradlew assembleStandardRelease` | `./gradlew assembleFdroidRelease` |
@@ -423,7 +423,7 @@ Android release APKs are signed when `keystore.properties` exists, or when the `
 The web build uses `@sveltejs/adapter-node`. It makes a Node.js server (`node build/index.js`; `PORT`, default 3000) that serves the app. Do not use `adapter-static`.
 - `hooks.server.ts` redirects `/svelte` to `/` and sets the security headers.
 - `routes/api/alerts/{meteoalarm,bom,nhc,eccc}/+server.ts` proxy the alert sources that have no CORS. The proxies keep each response for 5 minutes (`lib/server/proxy.ts`, `ttlCache.ts`).
-- `routes/api/csp-report` takes the reports of the report-only Content Security Policy, which `vite.config.ts` sets.
+- `routes/api/csp-report` takes the violation reports of the Content Security Policy. `vite.config.ts` sets the policy, and the browser enforces it.
 
 ### 18.2 Service worker
 `src/service-worker/index.ts` uses two caches and does not precache. On activate, it deletes all other caches.

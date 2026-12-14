@@ -23,35 +23,34 @@ The main card shows the condition, the temperature, today's low and high, and th
 
 Below it, all cards stay open in one scrolling column:
 
-- The hourly forecast (24 hours) and the 10-day forecast. Both have tabs for conditions, heat index and wind chill, precipitation, wind, pressure, humidity, UV and air quality, each with a chart. The 10-day forecast also shows what changed since yesterday's forecast, and the normal highs and lows.
-- A chart view with up to 240 hours, or the 10 days, in stacked panels that scroll together.
-- A rain and snow nowcast for the next 2 hours (Open-Meteo only).
-- Current conditions: feels-like temperature, precipitation and cloud cover, wind and gusts, pressure, humidity and dew point.
+- The hourly forecast (24 hours) and the 10-day forecast. Both have tabs for conditions, heat index and wind chill, precipitation, wind, pressure, humidity, UV and air quality, each with a chart. The 10-day forecast also shows what changed since yesterday's forecast, and the normal highs and lows. The chart button on each of the two cards opens the chart view, with up to 240 hours, or the 10 days, in stacked panels that scroll together.
+- A rain and snow nowcast for the next 2 hours, at the top of the hourly card, when rain or snow is expected (Open-Meteo only).
+- Current conditions: the temperature with the heat index or wind chill, precipitation, wind and gusts, pressure, humidity and dew point.
 - Sky & Air: the sun and the moon, the sun's declination, air quality with each pollutant (and pollen in Europe), UV, cloud cover and visibility.
 - Sea: waves, swell, sea temperature and tides, where the place has sea data. The values are estimates, not for navigation.
-- Activities: ratings for running, drying laundry, sun protection, dry skin, car washing and driving.
+- Activities: ratings for running, drying laundry, sun protection, skin comfort, car washing and driving.
 
 Weather alerts come from 7 official sources: NWS (US), NHC (hurricanes), MeteoAlarm (Europe), JMA (Japan), ECCC (Canada), BOM (Australia) and GDACS (global, only where no regional source covers the place).
 
-The weather data comes from [Open-Meteo](https://open-meteo.com), with no key, or from [Pirate Weather](https://pirateweather.net) with your own API key. The app keeps the last forecast for each place and shows it when you are offline.
+The weather data comes from [Open-Meteo](https://open-meteo.com), with no key, or from [Pirate Weather](https://pirateweather.net) with your own API key. The app keeps the last forecast and shows it when you are offline.
 
 ### Places
 
-Search by city, postal code, coordinates, Plus Code or map link. A place that you search for shows for 12 hours, then the app goes back to your location. Tap the heart to save it. Tap the place name to open the list of places, with the nearest first; the pin goes back to your location. Hold the name of a saved place to rename it. You can also share a map link or coordinates to the app.
+Search by city, postal code, coordinates or Plus Code. The web app also accepts a map link in the search box. A place that you search for shows for 12 hours, then the app goes back to your location. Tap the heart to save it. When you have saved places, tap the place name to open the list of places: your location first, then the saved places, nearest first. The pin goes back to your location. Hold the name of a saved place to rename it. You can also share a map link or coordinates to the app.
 
-For a place in another time zone, the header shows its local time. When your location fix is more than 30 minutes old, the header says so. The grid icon shows the coordinates and the Plus Code: tap one to open a map, or hold it to copy it.
+For a place in another time zone, the header shows its local time. When the app uses an old location, the header says so. On Android, this is a location fix more than 30 minutes old. The grid icon shows the coordinates and the Plus Code: tap one to open a map, or hold it to copy it.
 
 ### Display
 
 - Tap a value to put the other unit first.
 - 8 languages: Malagasy, Arabic, English, Spanish, French, Hindi, Nepali and Chinese. Arabic, Hindi and Nepali use their own digits, and Arabic reads right to left. Tap the flag in the footer to change the language, or hold it for a list. On the first start, the app uses the language of the device or browser when it has it, else English.
 - 23 font choices. Tap the font name in the footer to change, or hold it for a list.
-- Share a card as an image, without location data.
-- Pull down, or tap the update time, to refresh. The app also refreshes when you come back to it after 30 minutes.
+- Share a card as an image. The image file has no GPS data.
+- Pull down, or tap the update time, to refresh. The app also refreshes when you come back to it and the data is more than 30 minutes old.
 - Help, About and Licenses pages. About has QR codes, so you can give the app to another person.
 - Advanced mode, in Settings, adds the choice of weather source, Open-Meteo model, alert sources and (on Android) geocoder.
 
-On Android, two home-screen widgets (4x1 and 4x2) refresh every 30 minutes. On iPhone and iPad, an Install link in the footer of the web app shows how to add it to the Home Screen.
+On Android, two home-screen widgets (4x1 and 4x2) refresh every 30 minutes. In the web app, the About page has an "Add to Home screen" badge. On iPhone and iPad, the Help page also shows how to add the app to the Home Screen.
 
 ### Android TV
 
@@ -73,7 +72,7 @@ Obtainium installs each release from GitHub as soon as it is out.
 
 For the web version, open [maripana.njarasoa.org](https://maripana.njarasoa.org) in any browser. You can add it to the home screen.
 
-Each [GitHub release](https://github.com/mpilasy/maripanaTokana/releases) has two APKs. `maripanaTokana-vX.apk` is the one that F-Droid publishes: it uses the Android `LocationManager`, with no Google Play Services, and Nominatim for place names. `maripanaTokana-standard-vX.apk` uses Google Play Services for location and the system geocoder. Both have the same app ID and signing key, so a phone can have only one of them; install the other APK over it to change. The Obtainium badge picks the F-Droid APK. To get the Standard APK, change the APK filter in the app's settings in Obtainium.
+Each [GitHub release](https://github.com/mpilasy/maripanaTokana/releases) has two APKs. `maripanaTokana-vX.apk` is the one that F-Droid publishes: it uses the Android `LocationManager`, with no Google Play Services, and Nominatim for place names by default. `maripanaTokana-standard-vX.apk` uses Google Play Services for location and the system geocoder by default. In Advanced mode, you can change the geocoder in both APKs. Both have the same app ID and signing key, so a phone can have only one of them; install the other APK over it to change. The Obtainium badge picks the F-Droid APK. To get the Standard APK, change the APK filter in the app's settings in Obtainium.
 
 The Android app needs Android 7.0 or later. It does not support Wear OS or Android Auto.
 

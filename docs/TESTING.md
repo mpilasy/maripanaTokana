@@ -44,7 +44,7 @@ Two scripts test on a device or emulator:
 - Build: `./gradlew assembleFdroidDebug` (or `assembleFdroidRelease`).
 - Install: `adb install app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk`. On a phone with more than one user, add `--user 0`.
 - Emulators: `emulator -list-avds` lists them. `emulator @<name>` starts one.
-- Mock location: `scripts/set_default_mock_location.sh` puts all running emulators at Antananarivo (`emu geo fix`). For another place, or for the `network` and `fused` providers too, use the test-provider commands in [SCREENSHOTS.md](SCREENSHOTS.md#method) (step 2). Remove the test providers when you finish (step 9).
+- Mock location: `scripts/set_default_mock_location.sh` puts all running emulators at Antananarivo (`emu geo fix`). For another place, or for the `network` and `fused` providers too, use the test-provider commands in [SCREENSHOTS.md](SCREENSHOTS.md#method) (step 2). Remove the test providers when you finish (the last step).
 
 ### Web
 
@@ -58,7 +58,7 @@ unzip -q app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk -d /tmp/fdroid-
 find /tmp/fdroid-test -name "*.dex" -exec strings {} \; | grep -i "FusedLocationProviderClient\|PlayServices"
 # Must return nothing
 ls -lh app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk
-# About 22 MB (debug). The release APK is about 9 MB.
+# About 24 MB (debug). The release APK is about 9 MB.
 ```
 
 Reproducible build (critical for F-Droid). Build twice and compare:
@@ -82,29 +82,29 @@ diff /tmp/build1.sha /tmp/build2.sha   # no difference
 #### Permission
 
 - [ ] The permission request shows on first launch. Granting it fetches the weather
-- [ ] Denying it does not close the app. An error screen shows in the app language and, when different, the system (Android) or browser (web) language. It has a prominent retry button, "Choose a place" and "Open Settings" buttons
+- [ ] Denying it does not close the app. A screen shows in the app language and, when different, the system (Android) or browser (web) language. Android: the permission screen has "Grant Permission" (after a permanent denial, "Open Settings", which opens the app settings) and "Choose a place". Web: the error screen has "Retry", "Choose a place" and "Open Settings"
 - [ ] Without location access, a picked place is saved directly
 - [ ] Android: a permission change in Settings makes the app adapt
 
 #### Location acquisition and cache
 
 - [ ] A cached location shows at once. A fresh position updates it in the background and does not block the UI (Web: only if the position moved more than 5 km)
-- [ ] Android: the GPS fix comes within 10 seconds on first run, and falls back to the network location
-- [ ] When the fix is more than 30 minutes old, or the fresh fix fails and a cached fix is used, the header shows "Using last known location · time" under the place. A fresh fix removes it. It does not show for a saved place or a preview. (Web test: block location after a first visit. TV: the home screen shows it under the place name)
+- [ ] Android: the app waits for a fresh fix for up to 10 seconds (standard build) or 30 seconds (F-Droid build, GPS, network or passive provider). Then it uses the newest cached fix
+- [ ] Android: when the fix is more than 30 minutes old, or the fresh fix fails and a cached fix is used, the header shows "Using last known location · time" under the place. Web: it shows when the fresh position fails and the cached position is used. A fresh fix removes it. It does not show for a saved place or a preview. (Web test: block location after a first visit. TV: the home screen shows it under the place name)
 
 ### Saved places and search
 
 - [ ] The header shows the city name, and the region and country below it
-- [ ] The search icon opens the search. You can search by city, postal code, coordinates (decimal or DMS), Plus Code or map link
+- [ ] The search icon opens the search. You can search by city, postal code, decimal coordinates or Plus Code. Web: also DMS coordinates and map links
 - [ ] A picked result shows as a preview for 12 hours. It is not saved
 - [ ] The empty heart shows only for a preview. It saves the place. The full heart removes a saved place
-- [ ] Holding the place name opens the rename dialog (Save, Cancel, Reset)
+- [ ] Holding the name of a saved place opens the rename dialog (Save, Cancel, Reset)
 - [ ] The pin icon (shown for a preview or a saved place) goes back to the current location
-- [ ] A tap on the place name, or on the arrow before it, opens the list of places: the current location first, then the favorites nearest first, with their distance. The pencil renames a favorite
+- [ ] When there is at least one favorite, a tap on the place name, or on the arrow before it, opens the list of places: the current location first, then the favorites nearest first, with their distance. The pencil renames a favorite
 - [ ] The grid icon opens the location details: the place, DMS coordinates and Plus Code. A tap on a line opens a map (web: OpenStreetMap). Holding a line copies it
 - [ ] The Latin-letters icon shows for place names in another script, and switches the name
 - [ ] For a place in another time zone, a chip shows its local time
-- [ ] Changing the place scrolls the content back to the top. No card closes
+- [ ] Changing the place scrolls the content back to the top
 - [ ] Android: sharing a `geo:` link, a map link (Google, OpenStreetMap, Apple) or coordinates as text to the app opens that place as a preview
 - [ ] Web: opening `/?q=-18.8430,49.1535` (or a map link in `q`) opens that place as a preview
 - [ ] A very long place name is cut or wrapped, not broken
@@ -112,34 +112,34 @@ diff /tmp/build1.sha /tmp/build2.sha   # no difference
 ### Layout and cards
 
 - [ ] All cards sit in one column that scrolls up and down. All cards are always open (no accordion, no collapse control)
-- [ ] Card order: alert banner (when alerts exist), hero card, hourly forecast, 10-day forecast, Current conditions, Sky & Air, Sea (when the place has sea data), Activities
-- [ ] The header stays fixed at the top. The footer stays fixed at the bottom
+- [ ] Card order: alert banner (when alerts exist), hero card, hourly forecast, 10-day forecast, Current Conditions, Sky & Air, Sea (when the place has sea data), Activities
+- [ ] The header stays at the top. After 3 seconds without a scroll, the header folds to one line and the footer goes out of view. A scroll opens the header and shows the footer again. With a screen reader on, both stay open
 
 #### Hero card
 
 - [ ] Meteocons icon (day or night) and the condition text
-- [ ] Temperature with 1 decimal, with the second unit below it, and the low and high
-- [ ] The side column shows the rain or snow outlook when rain or snow is expected
-- [ ] US AQI and EU AQI show in the side column only when air quality is not good
+- [ ] Temperature in °C with 1 decimal (°F as a whole number), with the second unit below it, and the low and high
+- [ ] A line under the condition text shows the rain or snow outlook when rain or snow is expected
+- [ ] US AQI and EU AQI show in the side column only when air quality is not Good. The UV index shows there when it is Moderate or higher
 - [ ] 4 hour tiles show the hours +0, +4, +8 and +12
 - [ ] Nowcast: "Minutely Nowcast" shows in the Hourly Forecast card only when precipitation is expected in the next 2 hours (Open-Meteo source). Android: TalkBack reads the chart as a sentence with the peak amount in both units
 
 #### Hourly Forecast
 
-- [ ] Tabs: Conditions, Heat index and Wind chill (only when an hour has them), Precipitation, Wind, Pressure, Humidity, UV, Air quality (only when air quality data exists)
+- [ ] Tabs: Conditions, Heat index and Wind chill (only when an hour has them), Precipitation, Wind, Pressure, Humidity, UV Index, Air Quality (only when air quality data exists)
 - [ ] Each tab shows a horizontal row of hourly cards, with an overview chart below it. The row scrolls smoothly
 
 #### 10-Day Forecast
 
 - [ ] The same tabs. A row of 10 daily cards (day, date, condition, low and high), with an overview chart below it
 - [ ] The block on top lists the changes since yesterday's forecast, when there are some
-- [ ] The cards and the chart show the normal highs and lows
+- [ ] The temperature chart shows the normal highs and lows as dotted lines
 
 #### Chart view
 
 - [ ] The chart button in the hourly card opens the hourly mode at the current hour. The one in the 10-day card opens the daily mode
-- [ ] The Hourly | Daily switch at the top changes the mode
-- [ ] The panels scroll together. A tap selects an hour or a day, and the card at the top shows its values in both units
+- [ ] The mode name at the top ("Chart view · Hourly") opens a list with Hourly and Daily, which changes the mode
+- [ ] The panels scroll together. In Hourly mode, a tap moves the hour to the selection line. In Daily mode, the days fit the width and a tap selects a day. The card at the top shows the values in both units
 - [ ] Back closes the chart view
 
 #### Current conditions and Sky & Air
@@ -166,19 +166,19 @@ diff /tmp/build1.sha /tmp/build2.sha   # no difference
 - [ ] The hero card and each card has a share button
 - [ ] It makes a PNG with the place, the card, and a footer with the app name, version and web address (`https://maripana.njarasoa.org`)
 - [ ] Android: the share menu opens (WhatsApp, email and so on). The image has the date and time in its EXIF data, and no location
-- [ ] Web: on mobile the Web Share sheet opens. On desktop the PNG downloads as `maripanatokana-weather.png`
+- [ ] Web: when the browser can share files, the Web Share sheet opens. If not, the PNG downloads as `maripanatokana-weather.png`
 
 ### Help and About
 
 - [ ] The "Help" link in the footer opens the Help page (sections with questions and answers). Back returns to the weather screen
-- [ ] The "About" link opens the About page: app name, version, license, source code link, Help link, device information and data source credits. The Help link on it opens the Help page. Back returns
+- [ ] The "About" link opens the About page: app name, version, license, the Help and Licenses links, the "Source code" and "On the web" links, the badges and the device information. The Licenses page has the data source credits. The Help link opens the Help page. Back returns
 - [ ] The F-Droid, Obtainium and GitHub badges show. F-Droid and Obtainium open their QR code. GitHub opens the releases page
-- [ ] Web: the badges show on all devices, also on iPhone and iPad. About also has the "On the web" link
+- [ ] Web: the F-Droid and Obtainium badges show on all devices, also on iPhone and iPad. The GitHub badge shows only on Android. When the app is not opened from the Home Screen, the "Add to Home screen" badge shows: it opens the browser's install prompt, or a panel with the steps
 - [ ] TV About: the F-Droid and Obtainium cards show their badges, the source code and web cards show none. OK opens the QR code without a badge
 
 ### Languages (8)
 
-First start: the app uses the device language (Android) or the first browser language (web) when it has it, else English. On web, clear the site data first. Android: after an update, the app keeps the language of the earlier version.
+First start: the app uses the first device language (Android) or browser language (web) that it has, else English. On web, clear the site data first. Android: after an update, the app keeps the language of the earlier version.
 
 The flag at the right end of the footer cycles through the languages in this order: Malagasy, Arabic, English, Spanish, French, Hindi, Nepali, Chinese. Holding it opens a list.
 
@@ -186,12 +186,12 @@ The flag at the right end of the footer cycles through the languages in this ord
 |----------|--------|
 | Malagasy (mg) | Comma decimal separator. The font renders correctly |
 | Arabic (ar) | RTL layout on all screens, Arabic digits (٠١٢٣٤٥٦٧٨٩), icons placed for RTL |
-| English (en-US) | LTR, standard digits |
+| English (en) | LTR, standard digits |
 | Spanish (es) | Comma decimal separator, accents show correctly |
 | French (fr) | Comma decimal separator, accents show correctly |
 | Hindi (hi) | Devanagari script and digits (०१२३४५६७८९) |
 | Nepali (ne) | Devanagari script and digits |
-| Chinese (zh-CN) | Standard digits, no text overflow |
+| Chinese (zh) | Standard digits, no text overflow |
 
 For each language:
 - [ ] All labels, weather descriptions, day and month names, cardinal directions and UV severity labels are in that language, and no raw key shows
@@ -213,20 +213,20 @@ The list is in `app/src/main/java/orinasa/njarasoa/maripanatokana/ui/theme/AppFo
 
 - [ ] Pull to refresh: drag down from the top (web: past about 80 px). An indicator shows. On release, fresh weather loads and a spinner shows during the fetch
 - [ ] Tap to refresh: a tap on the update time under the place name refreshes the weather
-- [ ] Auto-refresh: when the app resumes (web: when you return to the tab) with data older than 30 minutes, it refreshes by itself and the "Updated at" time changes. (Web: you can lower `STALE_MS` in `src/lib/stores/weather.ts` to test)
+- [ ] Auto-refresh: when the app resumes (web: when you return to the tab) with data older than 30 minutes, it refreshes by itself and the "Updated:" time changes. (Web: you can lower `STALE_MS` in `src/lib/stores/weather.ts` to test)
 
 #### Offline or network error
 
 - [ ] With no connection and no saved forecast, an error screen shows with a retry button that retries the fetch
-- [ ] With a saved forecast, the last forecast shows with a "refresh failed" line
+- [ ] With a saved forecast, the last forecast shows with the line "Couldn't refresh · data from {time}"
 - [ ] When the connection returns, a refresh recovers
 
 ### Settings and Advanced Mode
 
-The gear icon at the top right is always visible. It opens Settings.
+The gear icon at the top right opens Settings. It shows when the header is open, not when the header is folded.
 
-- [ ] With Advanced Mode off, Settings shows the Advanced mode switch, its description and the About row. Web: it also shows the geocoding information
-- [ ] Activation: turning "Advanced mode" on shows the Weather source, Alerts and (Android) Location sections. It stays on after a restart or reload
+- [ ] With Advanced Mode off, Settings shows the Advanced mode switch, its description and the About row
+- [ ] Activation: turning "Advanced mode" on shows the Weather source, Alerts and Location / Geocoding sections (web: an information line on geocoding). It stays on after a restart or reload
 - [ ] Deactivation: turning it off hides the sections, clears a place preview and goes back to the current location. Clearing app data (web: site data) resets it
 - [ ] Search and place previews do not need Advanced Mode. A preview expires after 12 hours
 
@@ -283,14 +283,14 @@ Install the same APK on an Android TV device or emulator. Use the remote (D-pad)
 
 ### Logcat
 
-The app logs only in debug builds.
+The app logs only warnings, and only in debug builds.
 
 ```bash
 adb logcat -c
 adb logcat | grep "NativeLocation\|PlayLocation\|WeatherRepo\|OpenMeteo\|WeatherCache\|CountryResolver"
 ```
 
-- `NativeLocation` must appear in the F-Droid build. `PlayLocation` must not.
+- `PlayLocation` must not appear in the F-Droid build. `NativeLocation` (F-Droid) shows only when a location request fails.
 - No exception stack trace may show during normal use.
 
 ## Web Only
@@ -302,12 +302,12 @@ adb logcat | grep "NativeLocation\|PlayLocation\|WeatherRepo\|OpenMeteo\|Weather
 - [ ] The page has `apple-mobile-web-app-title` = maripànaTokana and the 180x180 `apple-touch-icon`
 - [ ] The theme color `#0E0B3D` applies to the title bar
 - [ ] `/svelte` gives a 301 redirect to `/` (`src/hooks.server.ts`)
-- [ ] Network tab: JS, CSS and fonts use gzip. Versioned assets have `max-age=31536000`. A repeat visit reuses the cached assets
+- [ ] Network tab: JS and CSS files come compressed (Brotli or gzip). Versioned assets have `max-age=31536000`. A repeat visit reuses the cached assets
 
 #### iOS install link
 
-- [ ] On iPhone or iPad, in a browser tab, the footer shows "Install" after About. It opens a panel with two steps (Share, then Add to Home Screen) and a Close button. Help has an "Install" section with the same steps
-- [ ] On other systems, and in the app opened from the Home Screen, neither shows
+- [ ] On iPhone or iPad, in a browser tab, Help has an "Install" section with two steps (Share, then Add to Home Screen). The "Add to Home screen" badge in About opens a panel with the same steps and a Close button
+- [ ] On other systems, Help has no "Install" section. In the app opened from the Home Screen, neither shows
 - [ ] Without an iPhone, use an iPhone user agent and touch emulation in DevTools
 
 ### Offline (production build)
@@ -321,7 +321,7 @@ adb logcat | grep "NativeLocation\|PlayLocation\|WeatherRepo\|OpenMeteo\|Weather
 
 Test at 320 px (small phone), 375 px, 414 px (large phone) and 768 px (tablet portrait) in the DevTools device toolbar.
 - [ ] The hero card scales with no overflow
-- [ ] The hourly forecast scrolls horizontally. The daily rows do not overflow
+- [ ] The hourly and 10-day card rows scroll horizontally
 - [ ] The detail cards keep a 2-column grid
 - [ ] The footer does not overlap the content
 - [ ] The page body has no horizontal scroll

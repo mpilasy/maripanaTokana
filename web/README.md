@@ -8,8 +8,9 @@ A hosted copy is at **[maripana.njarasoa.org](https://maripana.njarasoa.org)**.
 
 The web app has the features in the [main README](../README.md#features). Only the web version has these:
 
-- An Install link on iPhone and iPad. iOS browsers never offer to install a web app, so the footer shows the two steps (Share, then Add to Home Screen) when the app is not open from the Home Screen.
-- Shared places come in as URL parameters (`text`, `url`, `q`, `loc` or `title`). The manifest `share_target` uses them, so on Android you can share a map link to the installed web app.
+- An "Add to Home screen" badge on the About page, when the app is not open from the Home Screen. In Chromium browsers it opens the browser's install dialog. In other browsers it shows the steps.
+- On iPhone and iPad, an Install part on the Help page. iOS browsers never offer to install a web app, so it shows the two steps (Share, then Add to Home Screen) when the app is not open from the Home Screen.
+- Shared places come in as URL parameters (`text`, `url`, `q`, `loc` or `title`). The app reads the first one that is not empty. The manifest `share_target` sends `title`, `text` and `url`, so on Android you can share a map link to the installed web app.
 - The last forecast stays in `localStorage`, and the service worker keeps the last API responses. Offline, the app shows them with their real age.
 - If the browser cannot share files, a shared card is downloaded as a PNG.
 - The fonts are served by the app itself, from `static/fonts`.
@@ -34,9 +35,9 @@ node build/index.js            # Port 3000
 PORT=8080 node build/index.js  # Another port
 ```
 
-The app reads no environment variables of its own. adapter-node reads `PORT`, `HOST` and `COMPRESS`.
+The app reads no environment variables of its own at run time. adapter-node reads `PORT`, `HOST` and some others, for example `ORIGIN`.
 
-CI runs `npm ci`, `npm run check`, `npm test` and `npm run build` on each push.
+CI runs `npm ci`, `npm run check`, `npm test` and `npm run build` on each push to `main` and on each pull request.
 
 ## Deployment (Docker)
 
@@ -47,12 +48,12 @@ docker compose up -d --build             # Port 3080 (default)
 PORT=8080 docker compose up -d --build   # Another port
 ```
 
-The container `maripanaTokana.web` serves port 3000, mapped to host port `$PORT` (default 3080). It runs as the user `node`, with `COMPRESS=true` and a health check.
+The container `maripanaTokana.web` serves port 3000, mapped to host port `$PORT` (default 3080). It runs as the user `node`, with a health check.
 
 ```
 Dockerfile          # Two stages: build, then serve (node:24-alpine)
 docker-compose.yml  # Container and port
-.dockerignore       # Excludes node_modules, .git, build, .svelte-kit
+../.dockerignore    # Sends only web/ and shared/i18n/ to the build
 ```
 
 ### Alert proxy routes
@@ -72,7 +73,7 @@ NWS, GDACS and JMA send CORS headers, so the browser calls them directly.
 
 ### Security
 
-- `vite.config.ts` sets a Content Security Policy in report-only mode. Reports go to `/api/csp-report`.
+- `vite.config.ts` sets a Content Security Policy. The browser blocks what it does not allow and reports it to `/api/csp-report`.
 - `src/hooks.server.ts` sets `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (location for this site only) and `X-Frame-Options: DENY`. It does not show server error details.
 
 ### Service worker

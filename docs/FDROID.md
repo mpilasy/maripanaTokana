@@ -14,7 +14,7 @@ F-Droid's build server has OpenJDK 21 and does not let a build download a JDK or
 | `settings.gradle.kts` | No `plugins {}` block, and no foojay or other toolchain download plugin. `fdroid-suss` blocks it (`check source code` fails). |
 | `gradle.properties` | Keep `org.gradle.java.installations.auto-provisioning=disabled`. F-Droid blocks JDK downloads. `org.gradle.parallel` and `org.gradle.caching` are on; they do not change the APK. |
 | `gradle/gradle-daemon-jvm.properties` | Only `toolchainVersion=21`, with no `toolchainVendor` or `toolchainUrl` line, or Gradle does not start. `./gradlew updateDaemonJvm` can add these lines; remove them. |
-| `app/proguard-rules.pro` | Keep the R8 keep rules for Room and WorkManager (`NoSuchMethodException: WorkDatabase_Impl.<init>` crash at startup), for the location classes of the F-Droid flavor, and for the `@Serializable` classes in `data.remote` (the API responses do not parse). |
+| `app/proguard-rules.pro` | Keep the R8 keep rules for Room and WorkManager (`NoSuchMethodException: WorkDatabase_Impl.<init>` crash at startup), for the location classes of the F-Droid flavor, and for the `@Serializable` classes in `data.remote` (the API responses do not parse) and in `widget` (the widget cache). |
 
 The metadata needs no `prebuild` steps. Do not use `sed` steps in it.
 
@@ -22,7 +22,7 @@ The metadata needs no `prebuild` steps. Do not use `sed` steps in it.
 
 F-Droid builds the tag and compares its APK with ours, without the signature. Then it publishes our signed APK. So:
 
-- `COMMIT_TIME` (the commit time of `HEAD` in UTC) and `GIT_HASH` (the short hash of `HEAD`) are the same for each build of a commit. Because the APK holds the hash, a rewritten commit does not give the same APK.
+- `COMMIT_TIME` (the commit time of `HEAD` in UTC) and `GIT_HASH` (the first 7 characters of the hash of `HEAD`) are the same for each build of a commit. Because the APK holds the hash, a rewritten commit does not give the same APK.
 - `isCrunchPngs = false` in release builds.
 - The versions are fixed in `gradle/libs.versions.toml`.
 - All release APKs use the same key. The metadata has its SHA-256 fingerprint in `AllowedAPKSigningKeys`. The release workflow gets the key from the GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. A local release build is signed only when `keystore.properties` exists or `KEYSTORE_FILE` is set.
@@ -50,7 +50,7 @@ This is a local copy of the file in `fdroid/fdroiddata`. The two are the same, b
 - `Binaries:`, the URL of `maripanaTokana-v%v.apk` (the F-Droid flavor) on the GitHub release.
 - `AllowedAPKSigningKeys`.
 
-Do not edit the build entry by hand: the release workflow updates it.
+Do not edit the build entry by hand: the release script updates it, and the release workflow updates it if `main` does not have it yet.
 
 **The `Binaries:` line must end with a space**, with the URL on the next line, indented two spaces:
 
@@ -124,7 +124,7 @@ The tag push starts `.github/workflows/fdroid-build.yml`. It takes about 10 minu
 3. `scan`: scans both APKs on VirusTotal.
 4. `release`: compares our F-Droid APK with F-Droid's build (`scripts/fdroid_compare.py`). For a stable tag, it updates the metadata on the newest `main` and pushes a `chore(fdroid): update metadata for v$V [skip ci]` commit if the file changed (up to three tries). Then it makes the GitHub release, with the `CHANGELOG.md` entry and two APKs: `maripanaTokana-v$V.apk` (F-Droid flavor) and `maripanaTokana-standard-v$V.apk`.
 
-Pull the metadata commit before the next change. A manual run (`workflow_dispatch`) does the same jobs on `main`, without the metadata update and the release. Each push to `main` also starts `ci.yml` (i18n parity, Android unit tests and lint, web check, tests and build) and `version-sync-check.yml`.
+The release script already pushes the metadata commit, so the workflow usually has nothing to push. If it pushes a commit, pull it before the next change. A manual run (`workflow_dispatch`) does the same jobs on `main`, without the metadata update and the release. Each push to `main` also starts `ci.yml` (i18n parity, Android unit tests and lint, web check, tests and build) and `version-sync-check.yml`.
 
 Do not push more than 3 tags at the same time: GitHub then starts no workflow.
 

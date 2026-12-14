@@ -13,7 +13,7 @@ let throttle: ThrottleWindow = { startTime: Date.now(), count: 0, suppressed: 0 
 const MAX_LOGS_PER_MINUTE = 20;
 const THROTTLE_WINDOW_MS = 60000;
 
-// Receives the CSP report-only violation reports (see csp in vite.config.ts) and logs one line for each,
+// Receives the CSP violation reports (see csp in vite.config.ts) and logs one line for each,
 // so that the policy can be checked before it is enforced.
 export const POST: RequestHandler = async ({ request }) => {
 	const contentLength = request.headers.get('content-length');
