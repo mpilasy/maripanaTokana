@@ -120,7 +120,6 @@
     <string name="activity_tier_good">Good</string>
     <string name="activity_tier_fair">Fair</string>
     <string name="activity_tier_poor">Poor</string>
-    <string name="activity_tier_not_needed">Not needed</string>
     <string name="detail_temperature">Temperature</string>
     <string name="detail_precipitation">Precipitation</string>
     <string name="detail_precip_chance">Chance of rain</string>

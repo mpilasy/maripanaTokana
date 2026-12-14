@@ -120,7 +120,6 @@
     <string name="activity_tier_good">Bon</string>
     <string name="activity_tier_fair">Moyen</string>
     <string name="activity_tier_poor">Mauvais</string>
-    <string name="activity_tier_not_needed">Inutile</string>
     <string name="detail_wind">Vent</string>
     <string name="detail_wind_gust">Rafale</string>
     <string name="detail_pressure">Pression</string>

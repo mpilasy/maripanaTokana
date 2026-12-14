@@ -8,22 +8,22 @@ enum class ActivityTier {
     GOOD,
     FAIR,
     POOR,
-    // Sun protection at night: there is no sun, so no tier applies
-    NOT_NEEDED,
 }
 
 data class ActivityIndices(
     val running: ActivityTier,
-    val laundry: ActivityTier,
-    val uvSafety: ActivityTier,
+    /** Outdoor drying: shown by day only, null at night */
+    val laundry: ActivityTier?,
+    /** Sun protection: shown by day only, null at night */
+    val uvSafety: ActivityTier?,
     /** Dry air (low dew point or humidity) dries the skin: POOR means use moisturizer */
     val skinComfort: ActivityTier,
     /** Rain or snow soon, or frost, spoils a car wash */
     val carWash: ActivityTier,
     /** Weather only (no traffic): ice, snow, fog, heavy rain, strong gusts */
     val driving: ActivityTier,
-    /** Night-sky clarity from cloud cover, precipitation, visibility and moon brightness */
-    val stargazing: ActivityTier,
+    /** Night-sky clarity from cloud cover, precipitation, visibility and moon brightness; null by day */
+    val stargazing: ActivityTier?,
 ) {
     companion object {
         // Twin: web/src/lib/domain/activityIndices.ts
@@ -35,12 +35,12 @@ data class ActivityIndices(
             val uv = data.uvIndex ?: 6.0 // neutral (FAIR) when unavailable
             return ActivityIndices(
                 running = runningTier(tempC, humidity, windMs, precipMm),
-                laundry = laundryTier(tempC, humidity, windMs, precipMm),
-                uvSafety = uvTier(uv, isDay),
+                laundry = if (isDay) laundryTier(tempC, humidity, windMs, precipMm) else null,
+                uvSafety = if (isDay) uvTier(uv) else null,
                 skinComfort = skinTier(data.dewPoint.celsius, data.humidity),
                 carWash = carWashTier(tempC, precipMm, data.dailyForecast),
                 driving = drivingTier(data.weatherCode, data.visibility, data.windGust?.metersPerSecond, tempC, precipMm),
-                stargazing = stargazingTier(data.cloudCover, precipMm, data.visibility, Moon.illumination(data.timestamp).fraction),
+                stargazing = if (isDay) null else stargazingTier(data.cloudCover, precipMm, data.visibility, Moon.illumination(data.timestamp).fraction),
             )
         }
 
@@ -95,8 +95,7 @@ data class ActivityIndices(
             else -> ActivityTier.FAIR
         }
 
-        private fun uvTier(uv: Double, isDay: Boolean): ActivityTier = when {
-            !isDay -> ActivityTier.NOT_NEEDED
+        private fun uvTier(uv: Double): ActivityTier = when {
             uv < 3.0 -> ActivityTier.EXCELLENT
             uv < 6.0 -> ActivityTier.GOOD
             uv < 8.0 -> ActivityTier.FAIR

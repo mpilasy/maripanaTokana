@@ -4,21 +4,22 @@
 import type { DailyForecast, WeatherData } from './weatherData';
 import { moonIllumination } from './moon';
 
-// NOT_NEEDED: only for sun protection at night
-export type ActivityTier = 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'NOT_NEEDED';
+export type ActivityTier = 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR';
 
 export interface ActivityIndices {
 	running: ActivityTier;
-	laundry: ActivityTier;
-	uvSafety: ActivityTier;
+	/** Outdoor drying: shown by day only, null at night */
+	laundry: ActivityTier | null;
+	/** Sun protection: shown by day only, null at night */
+	uvSafety: ActivityTier | null;
 	/** Dry air (low dew point or humidity) dries the skin: POOR means use moisturizer */
 	skinComfort: ActivityTier;
 	/** Rain or snow soon, or frost, spoils a car wash */
 	carWash: ActivityTier;
 	/** Weather only (no traffic): ice, snow, fog, heavy rain, strong gusts */
 	driving: ActivityTier;
-	/** Night-sky clarity from cloud cover, precipitation, visibility and moon brightness */
-	stargazing: ActivityTier;
+	/** Night-sky clarity from cloud cover, precipitation, visibility and moon brightness; null by day */
+	stargazing: ActivityTier | null;
 }
 
 /** The activity tiers for `data`; `isDay` is false between sunset and sunrise. */
@@ -30,12 +31,12 @@ export function computeActivityIndices(data: WeatherData, isDay: boolean): Activ
 	const uv = data.uvIndex ?? 6.0; // neutral (FAIR) when unavailable
 	return {
 		running: runningTier(tempC, humidity, windMs, precipMm),
-		laundry: laundryTier(tempC, humidity, windMs, precipMm),
-		uvSafety: uvTier(uv, isDay),
+		laundry: isDay ? laundryTier(tempC, humidity, windMs, precipMm) : null,
+		uvSafety: isDay ? uvTier(uv) : null,
 		skinComfort: skinTier(data.dewPoint?.celsius ?? 10, data.humidity),
 		carWash: carWashTier(tempC, precipMm, data.dailyForecast ?? []),
 		driving: drivingTier(data.weatherCode, data.visibility, data.windGust?.metersPerSecond ?? null, tempC, precipMm),
-		stargazing: stargazingTier(data.cloudCover ?? null, precipMm, data.visibility ?? null, moonIllumination(data.timestamp ?? Date.now()).fraction)
+		stargazing: isDay ? null : stargazingTier(data.cloudCover ?? null, precipMm, data.visibility ?? null, moonIllumination(data.timestamp ?? Date.now()).fraction)
 	};
 }
 
@@ -88,13 +89,18 @@ function laundryTier(tempC: number, humidity: number, windMs: number, precipMm: 
 	return 'FAIR';
 }
 
-function uvTier(uv: number, isDay: boolean): ActivityTier {
-	// No sun protection is necessary at night
-	if (!isDay) return 'NOT_NEEDED';
-	if (uv < 3) return 'EXCELLENT';
-	if (uv < 6) return 'GOOD';
-	if (uv < 8) return 'FAIR';
-	return 'POOR';
+function uvTier(uv: number): ActivityTier {
+	let tier: ActivityTier;
+	if (uv < 3) {
+		tier = 'EXCELLENT';
+	} else if (uv < 6) {
+		tier = 'GOOD';
+	} else if (uv < 8) {
+		tier = 'FAIR';
+	} else {
+		tier = 'POOR';
+	}
+	return tier;
 }
 
 function stargazingTier(cloudCover: number | null, precipMm: number, visibilityM: number | null, moonFraction: number): ActivityTier {

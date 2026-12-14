@@ -4,6 +4,7 @@
 package orinasa.njarasoa.maripanatokana.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ActivityIndicesTest {
@@ -86,13 +87,19 @@ class ActivityIndicesTest {
     }
 
     @Test
-    fun night_givesNotNeededForSunProtection() {
+    fun night_hidesDaytimeActivitiesAndShowsStargazing() {
         val data = mockWeatherData(uvIndex = 9.0)
-        val indices = ActivityIndices.fromWeatherData(data, isDay = false)
-        assertEquals(ActivityTier.NOT_NEEDED, indices.uvSafety)
-        // The other activities do not change at night
-        assertEquals(ActivityIndices.fromWeatherData(data, isDay = true).running, indices.running)
-        assertEquals(ActivityIndices.fromWeatherData(data, isDay = true).laundry, indices.laundry)
+        val day = ActivityIndices.fromWeatherData(data, isDay = true)
+        val night = ActivityIndices.fromWeatherData(data, isDay = false)
+        assertNull(day.stargazing)
+        assertNull(night.uvSafety)
+        assertNull(night.laundry)
+        assertEquals(ActivityTier.EXCELLENT, night.stargazing)
+        // Running, skin comfort, car wash and driving stay visible day and night
+        assertEquals(day.running, night.running)
+        assertEquals(day.skinComfort, night.skinComfort)
+        assertEquals(day.carWash, night.carWash)
+        assertEquals(day.driving, night.driving)
     }
 
     private fun indices(data: WeatherData) = ActivityIndices.fromWeatherData(data, isDay = true)
@@ -138,13 +145,15 @@ class ActivityIndicesTest {
         val newMoon = 1704974400000L // 2024-01-11 12:00 UTC
         val quarterMoon = 1362441600000L // 2013-03-05 00:00 UTC (~48% lit)
         val fullMoon = 1706205600000L // 2024-01-25 18:00 UTC (~100% lit)
-        assertEquals(ActivityTier.EXCELLENT, indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = newMoon)).stargazing)
-        assertEquals(ActivityTier.GOOD, indices(mockWeatherData(cloudCover = 25, visibility = 15000, timestamp = newMoon)).stargazing)
-        assertEquals(ActivityTier.GOOD, indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = quarterMoon)).stargazing)
-        assertEquals(ActivityTier.FAIR, indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = fullMoon)).stargazing)
-        assertEquals(ActivityTier.FAIR, indices(mockWeatherData(cloudCover = 55, visibility = 15000, timestamp = newMoon)).stargazing)
-        assertEquals(ActivityTier.POOR, indices(mockWeatherData(cloudCover = 80, visibility = 15000, timestamp = newMoon)).stargazing)
-        assertEquals(ActivityTier.POOR, indices(mockWeatherData(cloudCover = 5, rainMm = 0.2, timestamp = newMoon)).stargazing)
-        assertEquals(ActivityTier.POOR, indices(mockWeatherData(cloudCover = 5, visibility = 1500, timestamp = newMoon)).stargazing)
+        fun night(data: WeatherData) = ActivityIndices.fromWeatherData(data, isDay = false)
+        assertNull(indices(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.EXCELLENT, night(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.GOOD, night(mockWeatherData(cloudCover = 25, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.GOOD, night(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = quarterMoon)).stargazing)
+        assertEquals(ActivityTier.FAIR, night(mockWeatherData(cloudCover = 5, visibility = 15000, timestamp = fullMoon)).stargazing)
+        assertEquals(ActivityTier.FAIR, night(mockWeatherData(cloudCover = 55, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.POOR, night(mockWeatherData(cloudCover = 80, visibility = 15000, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.POOR, night(mockWeatherData(cloudCover = 5, rainMm = 0.2, timestamp = newMoon)).stargazing)
+        assertEquals(ActivityTier.POOR, night(mockWeatherData(cloudCover = 5, visibility = 1500, timestamp = newMoon)).stargazing)
     }
 }

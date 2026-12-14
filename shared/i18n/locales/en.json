@@ -143,7 +143,6 @@
 	"activity_tier_good": "Good",
 	"activity_tier_fair": "Fair",
 	"activity_tier_poor": "Poor",
-	"activity_tier_not_needed": "Not needed",
 	"detail_temperature": "Temperature",
 	"detail_precipitation": "Precipitation",
 	"detail_precip_chance": "Chance of rain",

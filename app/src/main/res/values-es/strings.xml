@@ -120,7 +120,6 @@
     <string name="activity_tier_good">Bueno</string>
     <string name="activity_tier_fair">Regular</string>
     <string name="activity_tier_poor">Deficiente</string>
-    <string name="activity_tier_not_needed">No necesaria</string>
     <string name="detail_wind">Viento</string>
     <string name="detail_wind_gust">Rafaga de viento</string>
     <string name="detail_pressure">Presión</string>

@@ -120,7 +120,6 @@
     <string name="activity_tier_good">良好</string>
     <string name="activity_tier_fair">一般</string>
     <string name="activity_tier_poor">较差</string>
-    <string name="activity_tier_not_needed">无需</string>
     <string name="detail_wind">风速</string>
     <string name="detail_wind_gust">阵风</string>
     <string name="detail_pressure">气压</string>

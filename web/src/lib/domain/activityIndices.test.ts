@@ -31,9 +31,9 @@ function weather(tempC = 15, humidity = 50, windMs = 3, rainMm = 0, uvIndex = 2,
 }
 
 describe('computeActivityIndices', () => {
-	it('gives excellent tiers in ideal conditions', () => {
+	it('gives excellent tiers in ideal conditions by day and hides stargazing', () => {
 		expect(computeActivityIndices(weather(20, 45, 3, 0, 2), true)).toEqual({
-			running: 'EXCELLENT', laundry: 'EXCELLENT', uvSafety: 'EXCELLENT', skinComfort: 'EXCELLENT', carWash: 'EXCELLENT', driving: 'EXCELLENT', stargazing: 'EXCELLENT'
+			running: 'EXCELLENT', laundry: 'EXCELLENT', uvSafety: 'EXCELLENT', skinComfort: 'EXCELLENT', carWash: 'EXCELLENT', driving: 'EXCELLENT', stargazing: null
 		});
 	});
 
@@ -47,15 +47,15 @@ describe('computeActivityIndices', () => {
 		expect(computeActivityIndices(weather(15, 50, 3, 0, 9), true).uvSafety).toBe('POOR');
 	});
 
-	it('gives a not needed UV tier at night, also at a high UV index', () => {
-		expect(computeActivityIndices(weather(15, 50, 3, 0, 2), false).uvSafety).toBe('NOT_NEEDED');
-		expect(computeActivityIndices(weather(15, 50, 3, 0, 9), false).uvSafety).toBe('NOT_NEEDED');
-	});
-
-	it('keeps the running and laundry tiers at night', () => {
-		const indices = computeActivityIndices(weather(20, 45, 3, 0, 2), false);
-		expect(indices.running).toBe('EXCELLENT');
-		expect(indices.laundry).toBe('EXCELLENT');
+	it('hides sun protection and laundry at night and shows stargazing', () => {
+		const night = computeActivityIndices(weather(20, 45, 3, 0, 9), false);
+		expect(night.uvSafety).toBeNull();
+		expect(night.laundry).toBeNull();
+		expect(night.stargazing).toBe('EXCELLENT');
+		expect(night.running).toBe('EXCELLENT');
+		expect(night.skinComfort).toBe('EXCELLENT');
+		expect(night.carWash).toBe('EXCELLENT');
+		expect(night.driving).toBe('EXCELLENT');
 	});
 
 	const tiers = (data: WeatherData) => computeActivityIndices(data, true);
@@ -93,14 +93,16 @@ describe('computeActivityIndices', () => {
 		expect(tiers(weather(15, 50, 3, 0, 2, { visibility: null, gustMs: null })).driving).toBe('EXCELLENT');
 	});
 
-	it('gives the stargazing tier from clouds, visibility, precipitation and moon brightness', () => {
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('EXCELLENT');
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 25, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('GOOD');
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: QUARTER_MOON_MS })).stargazing).toBe('GOOD');
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: FULL_MOON_MS })).stargazing).toBe('FAIR');
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 55, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('FAIR');
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 80, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
-		expect(tiers(weather(15, 50, 3, 0.2, 2, { cloudCover: 5, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
-		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 1500, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
+	it('gives the stargazing tier at night from clouds, visibility, precipitation and moon brightness', () => {
+		const night = (data: WeatherData) => computeActivityIndices(data, false);
+		expect(tiers(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBeNull();
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('EXCELLENT');
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 25, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('GOOD');
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: QUARTER_MOON_MS })).stargazing).toBe('GOOD');
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 15000, timestamp: FULL_MOON_MS })).stargazing).toBe('FAIR');
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 55, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('FAIR');
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 80, visibility: 15000, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
+		expect(night(weather(15, 50, 3, 0.2, 2, { cloudCover: 5, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
+		expect(night(weather(15, 50, 3, 0, 2, { cloudCover: 5, visibility: 1500, timestamp: NEW_MOON_MS })).stargazing).toBe('POOR');
 	});
 });

@@ -40,8 +40,6 @@ private fun colorsFor(tier: ActivityTier): ActivityColors = when (tier) {
     ActivityTier.GOOD -> ActivityColors(Color(0xFF0088CC), Color.White)
     ActivityTier.FAIR -> ActivityColors(Color(0xFFF7E401), Color(0xFF1A1A1A))
     ActivityTier.POOR -> ActivityColors(Color(0xFFF85900), Color.White)
-    // Neutral grey: no level applies
-    ActivityTier.NOT_NEEDED -> ActivityColors(Color(0xFFB0BEC5), Color(0xFF1A1A1A))
 }
 
 @Composable
@@ -50,7 +48,6 @@ private fun tierLabel(tier: ActivityTier): String = when (tier) {
     ActivityTier.GOOD -> stringResource(R.string.activity_tier_good)
     ActivityTier.FAIR -> stringResource(R.string.activity_tier_fair)
     ActivityTier.POOR -> stringResource(R.string.activity_tier_poor)
-    ActivityTier.NOT_NEEDED -> stringResource(R.string.activity_tier_not_needed)
 }
 
 @Composable
@@ -71,16 +68,20 @@ fun ActivitiesCard(
             title = stringResource(R.string.activity_running),
             tier = indices.running
         )
-        ActivityRow(
-            icon = R.drawable.ic_activity_laundry,
-            title = stringResource(R.string.activity_laundry),
-            tier = indices.laundry
-        )
-        ActivityRow(
-            icon = R.drawable.ic_activity_sun,
-            title = stringResource(R.string.activity_uv_safety),
-            tier = indices.uvSafety
-        )
+        if (indices.laundry != null) {
+            ActivityRow(
+                icon = R.drawable.ic_activity_laundry,
+                title = stringResource(R.string.activity_laundry),
+                tier = indices.laundry
+            )
+        }
+        if (indices.uvSafety != null) {
+            ActivityRow(
+                icon = R.drawable.ic_activity_sun,
+                title = stringResource(R.string.activity_uv_safety),
+                tier = indices.uvSafety
+            )
+        }
         ActivityRow(
             icon = R.drawable.ic_activity_skin,
             title = stringResource(R.string.activity_skin_comfort),
@@ -96,11 +97,13 @@ fun ActivitiesCard(
             title = stringResource(R.string.activity_driving),
             tier = indices.driving
         )
-        ActivityRow(
-            icon = R.drawable.ic_activity_stargazing,
-            title = stringResource(R.string.activity_stargazing),
-            tier = indices.stargazing
-        )
+        if (indices.stargazing != null) {
+            ActivityRow(
+                icon = R.drawable.ic_activity_stargazing,
+                title = stringResource(R.string.activity_stargazing),
+                tier = indices.stargazing
+            )
+        }
     }
 }
 
