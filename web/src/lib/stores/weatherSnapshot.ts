@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Orinasa Njarasoa
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { WeatherData } from '#lib/domain/weatherData.js';
+import { isDaytime, type WeatherData } from '#lib/domain/weatherData.js';
 import { Temperature } from '#lib/domain/temperature.js';
 import { WindSpeed } from '#lib/domain/windSpeed.js';
 import { Pressure } from '#lib/domain/pressure.js';
@@ -11,6 +11,23 @@ import { AirQualityIndex } from '#lib/domain/airQuality.js';
 const STORAGE_KEY = 'weather_snapshot_v2';
 // v1 tagged instances by constructor.name, which is minified in production builds.
 const OLD_STORAGE_KEY = 'weather_snapshot';
+const SUMMARIES_STORAGE_KEY = 'place_weather_summaries_v1';
+const MAX_STORED_SUMMARIES = 50;
+export const PLACE_SUMMARY_MAX_AGE_MS = 24 * 3_600_000;
+
+export interface PlaceWeatherSummary {
+	temperature: Temperature;
+	weatherCode: number;
+	isNight: boolean;
+	timestamp: number;
+}
+
+interface StoredPlaceSummary {
+	tempC: number;
+	weatherCode: number;
+	isNight: boolean;
+	timestamp: number;
+}
 
 // Domain value objects are class instances with private constructors, so JSON drops their
 // prototype. Tag them on write and restore the prototype on read. Tags are string literals
@@ -44,6 +61,73 @@ function reviver(_key: string, value: unknown) {
 	return value;
 }
 
+function readStoredSummaries(): Record<string, StoredPlaceSummary> {
+	let parsed: Record<string, StoredPlaceSummary> = {};
+	try {
+		const raw = localStorage.getItem(SUMMARIES_STORAGE_KEY);
+		if (raw) {
+			const obj = JSON.parse(raw);
+			if (obj && typeof obj === 'object') {
+				parsed = obj as Record<string, StoredPlaceSummary>;
+			}
+		}
+	} catch {
+		// storage unavailable or corrupt
+	}
+	return parsed;
+}
+
+function savePlaceSummary(key: string, data: WeatherData): void {
+	if (key !== 'preview' && Number.isFinite(data.temperature.celsius)) {
+		try {
+			const map = readStoredSummaries();
+			map[key] = {
+				tempC: data.temperature.celsius,
+				weatherCode: data.weatherCode,
+				isNight: !isDaytime(data.timestamp / 1000, data.sunrise, data.sunset),
+				timestamp: data.timestamp,
+			};
+			const entries = Object.entries(map)
+				.sort((a, b) => b[1].timestamp - a[1].timestamp)
+				.slice(0, MAX_STORED_SUMMARIES);
+			localStorage.setItem(SUMMARIES_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+		} catch {
+			// storage unavailable or full
+		}
+	}
+}
+
+export function loadPlaceSummaries(nowMs = Date.now()): Record<string, PlaceWeatherSummary> {
+	const result: Record<string, PlaceWeatherSummary> = {};
+	const stored = readStoredSummaries();
+	for (const [key, entry] of Object.entries(stored)) {
+		if (
+			entry &&
+			typeof entry.tempC === 'number' &&
+			Number.isFinite(entry.tempC) &&
+			typeof entry.weatherCode === 'number' &&
+			typeof entry.timestamp === 'number' &&
+			nowMs - entry.timestamp <= PLACE_SUMMARY_MAX_AGE_MS
+		) {
+			result[key] = {
+				temperature: Temperature.fromCelsius(entry.tempC),
+				weatherCode: entry.weatherCode,
+				isNight: Boolean(entry.isNight),
+				timestamp: entry.timestamp,
+			};
+		}
+	}
+	return result;
+}
+
+export function clearPlaceSummaries(): void {
+	try {
+		localStorage.removeItem(SUMMARIES_STORAGE_KEY);
+	} catch {
+		// storage unavailable
+	}
+}
+
 export function saveSnapshot(key: string, data: WeatherData): void {
 	try {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, data }, replacer));
@@ -51,6 +135,7 @@ export function saveSnapshot(key: string, data: WeatherData): void {
 	} catch {
 		// storage unavailable or full
 	}
+	savePlaceSummary(key, data);
 }
 
 export function loadSnapshot(key: string): WeatherData | null {

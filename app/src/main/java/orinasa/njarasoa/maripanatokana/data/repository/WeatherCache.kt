@@ -7,10 +7,22 @@ import orinasa.njarasoa.maripanatokana.util.AppLog
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.json.Json
+import orinasa.njarasoa.maripanatokana.domain.model.Temperature
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherData
+import orinasa.njarasoa.maripanatokana.domain.model.isDaytime
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+
+const val PLACE_SUMMARY_MAX_AGE_MS = 24 * 3_600_000L
+
+/** Cached temperature and weather icon for one place in the saved-places list. */
+data class PlaceWeatherSummary(
+    val temperature: Temperature,
+    val weatherCode: Int,
+    val isNight: Boolean,
+    val timestamp: Long,
+)
 
 /** Last successful [WeatherData] per location key ("gps", saved-location id, "preview"), as JSON files. */
 @Singleton
@@ -48,6 +60,24 @@ class WeatherCache(private val dir: File) {
     } catch (e: Exception) {
         AppLog.w("WeatherCache", "load failed", e)
         null
+    }
+
+    /** Loads cached summaries (at most 24 hours old) for [keys], skipping missing or stale entries. */
+    @Synchronized
+    fun loadSummaries(keys: List<String>, nowMs: Long = System.currentTimeMillis()): Map<String, PlaceWeatherSummary> {
+        val summaries = LinkedHashMap<String, PlaceWeatherSummary>()
+        for (key in keys) {
+            val data = load(key)
+            if (data != null && nowMs - data.timestamp <= PLACE_SUMMARY_MAX_AGE_MS && data.temperature.celsius.isFinite()) {
+                summaries[key] = PlaceWeatherSummary(
+                    temperature = data.temperature,
+                    weatherCode = data.weatherCode,
+                    isNight = !isDaytime(data.timestamp / 1000, data.sunrise, data.sunset),
+                    timestamp = data.timestamp,
+                )
+            }
+        }
+        return summaries
     }
 
     /** Deletes the data of all locations, for example after a change of the weather model. */

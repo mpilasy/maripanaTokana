@@ -179,6 +179,7 @@ import orinasa.njarasoa.maripanatokana.BuildConfig
 import orinasa.njarasoa.maripanatokana.MainActivity
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.location.PlusCode
+import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
 import orinasa.njarasoa.maripanatokana.data.remote.wmoDescriptionRes
 import orinasa.njarasoa.maripanatokana.data.remote.wmoEmoji
 import orinasa.njarasoa.maripanatokana.domain.model.AqiStandard
@@ -323,6 +324,7 @@ internal fun WeatherContent(
     locationIndex: Int = 0,
     locationNames: List<String?> = emptyList(), // list order; null = current (GPS) location
     locationCoordinates: List<Pair<Double, Double>?> = emptyList(), // same order as locationNames; null when not known
+    locationSummaries: List<PlaceWeatherSummary?> = emptyList(), // same order as locationNames; cached weather when recent
     onSelectLocation: (Int) -> Unit = {},
     hasLocationOverride: Boolean = false,
     previewLat: Double? = null,
@@ -634,12 +636,31 @@ internal fun WeatherContent(
                                         val miText = "${(km / 1.609344).roundToInt()} mi"
                                         localizeDigits(if (metricPrimary) "$kmText · $miText" else "$miText · $kmText")
                                     }
-                                    Text(
-                                        text = (name ?: stringResource(R.string.current_location)) + (distance?.let { " ($it)" } ?: ""),
-                                        fontFamily = bodyFont,
-                                        fontWeight = if (i == currentIndex) FontWeight.Bold else FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (i == currentIndex) 1f else 0.85f),
-                                    )
+                                    val summary = locationSummaries.getOrNull(i)
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = (name ?: stringResource(R.string.current_location)) + (distance?.let { " ($it)" } ?: ""),
+                                            fontFamily = bodyFont,
+                                            fontWeight = if (i == currentIndex) FontWeight.Bold else FontWeight.Normal,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (i == currentIndex) 1f else 0.85f),
+                                        )
+                                        if (summary != null) {
+                                            val (tempP, tempS) = summary.temperature.displayDual(metricPrimary)
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                WeatherIcon(summary.weatherCode, night = summary.isNight, size = 18.dp)
+                                                Text(
+                                                    text = localizeDigits("$tempP · $tempS"),
+                                                    fontSize = 12.sp,
+                                                    fontFamily = bodyFont,
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                                    style = TextStyle(textDirection = TextDirection.Ltr),
+                                                )
+                                            }
+                                        }
+                                    }
                                 },
                                 leadingIcon = {
                                     Icon(

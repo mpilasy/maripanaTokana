@@ -64,9 +64,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -74,6 +76,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import orinasa.njarasoa.maripanatokana.domain.model.SavedLocation
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.wmoDescriptionRes
+import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
+import orinasa.njarasoa.maripanatokana.data.repository.WeatherCache
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherData
 import orinasa.njarasoa.maripanatokana.domain.model.isDaytime
 import orinasa.njarasoa.maripanatokana.domain.model.LocationFix
@@ -135,13 +139,16 @@ class TvActivity : ComponentActivity() {
     @Inject
     lateinit var locationRepository: LocationRepository
 
+    @Inject
+    lateinit var weatherCache: WeatherCache
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
         val places = TvPlaceStore(prefs)
         setContent {
             MaripanaTokanaTheme(darkTheme = true) {
-                TvRoot(repository, locationRepository, places, TvDisplayPrefs(prefs))
+                TvRoot(repository, locationRepository, weatherCache, places, TvDisplayPrefs(prefs))
             }
         }
     }
@@ -164,7 +171,7 @@ private suspend fun deviceLocation(locations: LocationRepository): LocationFix? 
 /** Loads the weather of the active place, and shows it or the list of places. */
 @Composable
 private fun TvRoot(
-    repository: WeatherRepository, locations: LocationRepository, store: TvPlaceStore, display: TvDisplayPrefs,
+    repository: WeatherRepository, locations: LocationRepository, weatherCache: WeatherCache, store: TvPlaceStore, display: TvDisplayPrefs,
 ) {
     val context = LocalContext.current
     var saved by remember { mutableStateOf(store.saved()) }
@@ -183,6 +190,14 @@ private fun TvRoot(
     var refreshJob by remember { mutableStateOf<Job?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var refreshFailed by remember { mutableStateOf(false) }
+    var placeSummaries by remember { mutableStateOf<Map<String, PlaceWeatherSummary>>(emptyMap()) }
+
+    LaunchedEffect(showPlaces, saved) {
+        if (showPlaces) {
+            val keys = listOf("gps") + saved.map { it.id }
+            placeSummaries = withContext(Dispatchers.IO) { weatherCache.loadSummaries(keys) }
+        }
+    }
 
     // The language is a key: the place names and the alert text come in the language of the app
     /** Loads the weather of ([lat], [lon]) and then its alerts; false when the weather fails. */
@@ -191,6 +206,7 @@ private fun TvRoot(
             val data = if (place != null) loaded.copy(locationName = place.displayName, locationSubtext = place.subtext) else loaded
             state = TvState.Ready(data, oldFixTime)
             refreshFailed = false
+            withContext(Dispatchers.IO) { weatherCache.save(place?.id ?: "gps", data) }
             repository.fetchAlerts(lat, lon).onSuccess { result ->
                 state = TvState.Ready(data.copy(alerts = result.alerts, failedAlertSources = result.failedSources), oldFixTime)
             }
@@ -293,6 +309,7 @@ private fun TvRoot(
                 PlacesScreen(
                     saved = saved,
                     activeId = activeId,
+                    summaries = placeSummaries,
                     showDevice = locatable,
                     locationFailed = locatable && s == TvState.NoLocation,
                     search = repository::searchLocation,

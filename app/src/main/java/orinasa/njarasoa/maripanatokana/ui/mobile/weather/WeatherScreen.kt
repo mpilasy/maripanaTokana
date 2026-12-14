@@ -482,6 +482,7 @@ private fun WeatherMainScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         val weatherSource by viewModel.weatherSource.collectAsStateWithLifecycle()
+                        val placeSummaries by viewModel.placeSummaries.collectAsStateWithLifecycle()
                         WeatherContent(
                             data = state.data,
                             metricPrimary = metricPrimary,
@@ -521,6 +522,7 @@ private fun WeatherMainScreen(
                             locationIndex = locationCycleIndex,
                             locationNames = listOf<String?>(null) + savedLocations.map { it.displayName },
                             locationCoordinates = listOf(viewModel.deviceLocation()) + savedLocations.map { it.latitude to it.longitude },
+                            locationSummaries = listOf(placeSummaries["gps"]) + savedLocations.map { placeSummaries[it.id] },
                             onSelectLocation = { i ->
                                 if (i != locationCycleIndex) viewModel.switchToLocation(locationCycle[i])
                             },

@@ -87,4 +87,19 @@ class WeatherCacheTest {
         assertEquals("city-a", cache.load("a")!!.locationName)
         assertEquals("city-b", cache.load("b")!!.locationName)
     }
+
+    @Test
+    fun loadSummariesReturnsRecentEntriesAndSkipsStaleOrMissing() {
+        val cache = WeatherCache(tmp.newFolder("f"))
+        val now = 2_000_000_000_000L
+        cache.save("gps", data("Here").copy(timestamp = now - 3_600_000L, sunrise = (now - 10_000_000L) / 1000, sunset = (now + 10_000_000L) / 1000))
+        cache.save("stale", data("Old").copy(timestamp = now - PLACE_SUMMARY_MAX_AGE_MS - 1_000L))
+
+        val summaries = cache.loadSummaries(listOf("gps", "stale", "missing"), nowMs = now)
+        assertEquals(setOf("gps"), summaries.keys)
+        val gps = summaries["gps"]!!
+        assertEquals(21.5, gps.temperature.celsius, 0.0)
+        assertEquals(3, gps.weatherCode)
+        assertEquals(false, gps.isNight)
+    }
 }

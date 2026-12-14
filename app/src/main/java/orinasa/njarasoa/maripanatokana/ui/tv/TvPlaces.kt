@@ -48,7 +48,9 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.GeocodingResult
+import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
 import orinasa.njarasoa.maripanatokana.domain.model.SavedLocation
+import orinasa.njarasoa.maripanatokana.ui.common.components.WeatherIcon
 
 /** The saved places and the active place, in the same preferences and format as the phone screens. */
 internal class TvPlaceStore(private val prefs: SharedPreferences) {
@@ -87,6 +89,7 @@ internal fun GeocodingResult.toSavedLocation() = SavedLocation(
 internal fun PlacesScreen(
     saved: List<SavedLocation>,
     activeId: String?,
+    summaries: Map<String, PlaceWeatherSummary>,
     showDevice: Boolean,
     locationFailed: Boolean,
     search: suspend (String) -> Result<List<GeocodingResult>>,
@@ -162,16 +165,17 @@ internal fun PlacesScreen(
                     name = result.name,
                     subtext = listOfNotNull(result.admin1, result.country).joinToString(", "),
                     active = false,
+                    summary = null,
                     modifier = if (i == 0) Modifier.focusRequester(resultFocus) else Modifier,
                     onClick = { onAdd(result) },
                 )
             }
             if (showDevice) item {
-                PlaceRow(stringResource(R.string.current_location), null, activeId == null, Modifier, onDevice)
+                PlaceRow(stringResource(R.string.current_location), null, activeId == null, summaries["gps"], Modifier, onDevice)
             }
             items(saved, key = { it.id }) { place ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlaceRow(place.displayName, place.subtext, place.id == activeId, Modifier.weight(1f), onClick = { onSaved(place) })
+                    PlaceRow(place.displayName, place.subtext, place.id == activeId, summaries[place.id], Modifier.weight(1f), onClick = { onSaved(place) })
                     FocusCard(
                         Modifier.width(64.dp),
                         onClick = {
@@ -189,11 +193,28 @@ internal fun PlacesScreen(
 }
 
 @Composable
-private fun PlaceRow(name: String, subtext: String?, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PlaceRow(name: String, subtext: String?, active: Boolean, summary: PlaceWeatherSummary?, modifier: Modifier, onClick: () -> Unit) {
+    val metric = LocalMetricPrimary.current
     FocusCard(modifier.fillMaxWidth(), onClick) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(if (active) "● $name" else name, localize = false, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (!subtext.isNullOrBlank()) Text(subtext, localize = false, color = Dim, fontSize = 16.sp, maxLines = 1)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(if (active) "● $name" else name, localize = false, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (!subtext.isNullOrBlank()) Text(subtext, localize = false, color = Dim, fontSize = 16.sp, maxLines = 1)
+            }
+            if (summary != null) {
+                val (tempP, tempS) = summary.temperature.displayDual(metric)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    WeatherIcon(summary.weatherCode, night = summary.isNight, size = 34.dp)
+                    Text(ltr("$tempP · $tempS"), color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
         }
     }
 }

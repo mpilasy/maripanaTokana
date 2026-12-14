@@ -105,7 +105,7 @@ The current location is the device position. Android gets it from `LocationProvi
 
 The empty heart in the header saves the preview as a favorite, and the full heart removes the favorite. To rename a favorite, the user holds its name (`RenameLocationDialog`). Web: the favorites are in `localStorage`.
 
-When there is at least one favorite, a tap on the place name, or on the arrow before it, opens the list of places. The current location comes first, then the favorites, nearest first, each with its distance. A pencil in the list renames a favorite. The pin in the header goes back to the current location.
+When there is at least one favorite, a tap on the place name, or on the arrow before it, opens the list of places. The current location comes first, then the favorites, nearest first, each with its distance and its last cached temperature and weather icon (when at most 24 hours old, from `WeatherCache` on Android and `place_weather_summaries_v1` in `weatherSnapshot.ts` on the web). A pencil in the list renames a favorite. The pin in the header goes back to the current location.
 
 A shared place opens as a preview on both platforms, and a Plus Code works too.
 - Android: `geo:` links, map links (Google, OpenStreetMap, Apple) and coordinates shared as text (`ACTION_SEND`, `SharedLocationParser`).

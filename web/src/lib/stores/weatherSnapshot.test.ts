@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { saveSnapshot, loadSnapshot } from './weatherSnapshot';
+import { saveSnapshot, loadSnapshot, loadPlaceSummaries, clearPlaceSummaries, PLACE_SUMMARY_MAX_AGE_MS } from './weatherSnapshot';
 import { Temperature } from '#lib/domain/temperature.js';
 import { WindSpeed } from '#lib/domain/windSpeed.js';
 import { Pressure } from '#lib/domain/pressure.js';
@@ -71,5 +71,23 @@ describe('weather snapshot', () => {
 	it('ignores a snapshot whose temperature is a plain object', () => {
 		store.set('weather_snapshot_v2', JSON.stringify({ key: 'gps', data: { timestamp: 1, temperature: { celsius: 1 } } }));
 		expect(loadSnapshot('gps')).toBeNull();
+	});
+
+	it('stores per-place summaries on saveSnapshot, drops stale entries, and skips previews', () => {
+		const now = 1_700_000_000_000;
+		const fresh = { ...sample, weatherCode: 2, sunrise: (now - 10_000_000) / 1000, sunset: (now + 10_000_000) / 1000, timestamp: now - 3_600_000 } as unknown as WeatherData;
+		const stale = { ...sample, weatherCode: 61, sunrise: 0, sunset: 0, timestamp: now - PLACE_SUMMARY_MAX_AGE_MS - 1_000 } as unknown as WeatherData;
+		saveSnapshot('gps', fresh);
+		saveSnapshot('place-stale', stale);
+		saveSnapshot('preview', fresh);
+
+		const summaries = loadPlaceSummaries(now);
+		expect(Object.keys(summaries)).toEqual(['gps']);
+		expect(summaries.gps.temperature.celsius).toBe(21.5);
+		expect(summaries.gps.weatherCode).toBe(2);
+		expect(summaries.gps.isNight).toBe(false);
+
+		clearPlaceSummaries();
+		expect(loadPlaceSummaries(now)).toEqual({});
 	});
 });

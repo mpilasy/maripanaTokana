@@ -3,6 +3,8 @@
 <script lang="ts">
 	import { _, json } from 'svelte-i18n';
 	import { weatherState, isRefreshing, doFetchWeather, updateLocationName, refreshFailed, refreshError, lastKnownLocation } from '#lib/stores/weather.js';
+	import { clearPlaceSummaries, loadPlaceSummaries, type PlaceWeatherSummary } from '#lib/stores/weatherSnapshot.js';
+	import WeatherIcon from './WeatherIcon.svelte';
 	import {
 		initAdvancedMode,
 		advancedModeActive
@@ -156,6 +158,12 @@
 	let romanShownFor = $state<string | null>(null);
 	// The list of places, opened from the place name or the arrow before it
 	let pickerOpen = $state(false);
+	let placeSummaries = $derived.by((): Record<string, PlaceWeatherSummary> => {
+		// Re-read when the picker opens or new weather lands
+		void pickerOpen;
+		void $weatherState;
+		return loadPlaceSummaries();
+	});
 	// The favorite in the rename dialog: the one on screen (hold its name) or one in the list of places (its pencil)
 	let renamingId = $state<string | null>(null);
 	const savedById = (id: string | null) => $savedLocations.find((l) => l.id === id);
@@ -368,6 +376,7 @@
 		prevSource = src;
 		prevApiKey = key;
 		prevModel = model;
+		clearPlaceSummaries();
 		doFetchWeather();
 	});
 
@@ -530,6 +539,7 @@
 							<div class="location-picker" role="menu" dir={SUPPORTED_LOCALES[$localeIndex].tag === 'ar' ? 'rtl' : 'ltr'}>
 								{#each placeList(data.latitude, data.longitude) as { id, km } (id ?? 'current')}
 									{@const isCurrent = id === $activeLocationId && !$locationOverride}
+									{@const summary = placeSummaries[id ?? 'gps']}
 									<div class="picker-row">
 									<button type="button" role="menuitem" class="picker-item" class:current={isCurrent}
 										onclick={(e) => { e.stopPropagation(); pickerOpen = false; if (!isCurrent) switchToLocation(id); }}>
@@ -540,8 +550,17 @@
 												<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
 											{/if}
 										</svg>
-										<!-- No distance for the place on screen -->
-										{(id === null ? $_('current_location') : (savedById(id) ? displayName(savedById(id)!) : id)) + (isCurrent ? '' : distanceSuffix(km))}
+										<span class="picker-place">
+											<!-- No distance for the place on screen -->
+											<span>{(id === null ? $_('current_location') : (savedById(id) ? displayName(savedById(id)!) : id)) + (isCurrent ? '' : distanceSuffix(km))}</span>
+											{#if summary}
+												{@const [tempP, tempS] = summary.temperature.displayDual($metricPrimary)}
+												<span class="picker-weather">
+													<WeatherIcon code={summary.weatherCode} night={summary.isNight} size={18} decorative />
+													<bdi dir="ltr">{loc(`${tempP} · ${tempS}`)}</bdi>
+												</span>
+											{/if}
+										</span>
 									</button>
 									<!-- A favorite's pencil opens its rename dialog, as holding the name does -->
 									{#if id !== null && savedById(id)}
@@ -1254,6 +1273,22 @@
 
 	.picker-item:hover {
 		background: var(--surface-tile);
+	}
+
+	.picker-place {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.picker-weather {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 0.75rem;
+		font-weight: 400;
+		color: rgba(255, 255, 255, 0.65);
 	}
 
 	.picker-item.current {

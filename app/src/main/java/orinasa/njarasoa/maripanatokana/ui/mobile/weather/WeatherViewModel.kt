@@ -24,6 +24,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.GeocodingResult
+import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
 import orinasa.njarasoa.maripanatokana.data.repository.WeatherCache
 import orinasa.njarasoa.maripanatokana.data.source.toFetchError
 import orinasa.njarasoa.maripanatokana.domain.model.FetchError
@@ -149,6 +150,9 @@ class WeatherViewModel(
     private val _showSavedLocationsDialog = MutableStateFlow(false)
     val showSavedLocationsDialog: StateFlow<Boolean> = _showSavedLocationsDialog.asStateFlow()
 
+    private val _placeSummaries = MutableStateFlow<Map<String, PlaceWeatherSummary>>(emptyMap())
+    val placeSummaries: StateFlow<Map<String, PlaceWeatherSummary>> = _placeSummaries.asStateFlow()
+
     private var fetchJob: Job? = null
     private var searchJob: Job? = null
     private var alertJob: Job? = null
@@ -178,8 +182,21 @@ class WeatherViewModel(
         viewModelScope.launch {
             weatherModel.drop(1).collect {
                 withContext(io) { weatherCache.clear() }
+                _placeSummaries.value = emptyMap()
                 if (_uiState.value is WeatherUiState.Success) refresh()
             }
+        }
+        viewModelScope.launch {
+            _savedLocations.collect { list ->
+                refreshPlaceSummaries(list)
+            }
+        }
+    }
+
+    private fun refreshPlaceSummaries(locations: List<SavedLocation> = _savedLocations.value) {
+        viewModelScope.launch {
+            val keys = listOf("gps") + locations.map { it.id }
+            _placeSummaries.value = withContext(io) { weatherCache.loadSummaries(keys) }
         }
     }
 
@@ -726,7 +743,13 @@ class WeatherViewModel(
         ) named.copy(normals = previous.normals) else named
         _uiState.value = WeatherUiState.Success(shown)
         _refreshFailed.value = false; _refreshError.value = null
-        viewModelScope.launch(io) { weatherCache.save(cacheKey, shown) }
+        viewModelScope.launch(io) {
+            weatherCache.save(cacheKey, shown)
+            if (cacheKey != "preview") {
+                val keys = listOf("gps") + _savedLocations.value.map { it.id }
+                _placeSummaries.value = weatherCache.loadSummaries(keys)
+            }
+        }
         lookUpRomanName(cacheKey, shown)
         if (shown.normals == null) fetchNormalsForData(cacheKey, shown)
     }
