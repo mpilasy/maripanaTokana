@@ -4,7 +4,10 @@
 package orinasa.njarasoa.maripanatokana.ui.common
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import orinasa.njarasoa.maripanatokana.domain.model.ClockFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -69,5 +72,15 @@ class ClockFormatTest {
         assertEquals("Fri", appDateFormat("EEE", Locale.ENGLISH).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(friday))
         // clockFormat uses the same names
         assertEquals("Zoma, 21:05", format("EEE, ${clockPattern(true)}", friday, mg))
+    }
+
+    @Test
+    fun resolveUses24HourClock_honorsOverride() {
+        assertTrue(resolveUses24HourClock(ClockFormat.SYSTEM, systemUses24 = true))
+        assertFalse(resolveUses24HourClock(ClockFormat.SYSTEM, systemUses24 = false))
+        assertFalse(resolveUses24HourClock(ClockFormat.HOUR_12, systemUses24 = true))
+        assertFalse(resolveUses24HourClock(ClockFormat.HOUR_12, systemUses24 = false))
+        assertTrue(resolveUses24HourClock(ClockFormat.HOUR_24, systemUses24 = false))
+        assertTrue(resolveUses24HourClock(ClockFormat.HOUR_24, systemUses24 = true))
     }
 }

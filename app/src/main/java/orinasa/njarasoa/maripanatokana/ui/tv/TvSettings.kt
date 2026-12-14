@@ -67,6 +67,8 @@ import androidx.core.content.edit
 import androidx.core.text.TextUtilsCompat
 import orinasa.njarasoa.maripanatokana.BuildConfig
 import orinasa.njarasoa.maripanatokana.R
+import orinasa.njarasoa.maripanatokana.domain.model.ClockFormat
+import orinasa.njarasoa.maripanatokana.ui.common.CLOCK_FORMAT_KEY
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import orinasa.njarasoa.maripanatokana.ui.common.about.AppQrCode
@@ -123,9 +125,14 @@ internal fun Text(
 internal class TvDisplayPrefs(private val prefs: SharedPreferences) {
     val metricPrimary: Boolean get() = prefs.getBoolean("metric_primary", true)
     val localeIndex: Int get() = prefs.getInt("locale_index", 0).coerceIn(supportedLocales.indices)
+    val clockFormat: ClockFormat
+        get() = prefs.getString(CLOCK_FORMAT_KEY, null)
+            ?.let { runCatching { ClockFormat.valueOf(it) }.getOrNull() }
+            ?: ClockFormat.SYSTEM
 
     fun setMetricPrimary(value: Boolean) = prefs.edit { putBoolean("metric_primary", value) }
     fun setLocaleIndex(value: Int) = prefs.edit { putInt("locale_index", value) }
+    fun setClockFormat(value: ClockFormat) = prefs.edit { putString(CLOCK_FORMAT_KEY, value.name) }
 }
 
 /** Gives [content] the language, layout direction, digits and unit order, as the phone screens do. */
@@ -172,8 +179,10 @@ internal fun SettingsScreen(
     display: TvDisplayPrefs,
     metric: Boolean,
     localeIndex: Int,
+    clockFormat: ClockFormat,
     onMetric: (Boolean) -> Unit,
     onLocale: (Int) -> Unit,
+    onClockFormat: (ClockFormat) -> Unit,
 ) {
     var page by remember { mutableStateOf(SettingsPage.List) }
     if (page != SettingsPage.List) BackHandler { page = SettingsPage.List }
@@ -183,6 +192,11 @@ internal fun SettingsScreen(
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
             val locale = supportedLocales[localeIndex]
+            val clockLabel = when (clockFormat) {
+                ClockFormat.SYSTEM -> stringResource(R.string.settings_clock_system)
+                ClockFormat.HOUR_12 -> stringResource(R.string.settings_clock_12h)
+                ClockFormat.HOUR_24 -> stringResource(R.string.settings_clock_24h)
+            }
             Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PageTitle(stringResource(R.string.settings_title))
                 Spacer(Modifier.height(4.dp))
@@ -194,6 +208,11 @@ internal fun SettingsScreen(
                     val next = (localeIndex + 1) % supportedLocales.size
                     display.setLocaleIndex(next)
                     onLocale(next)
+                }
+                SettingRow(Modifier, stringResource(R.string.settings_clock_format), clockLabel) {
+                    val next = ClockFormat.entries[(clockFormat.ordinal + 1) % ClockFormat.entries.size]
+                    display.setClockFormat(next)
+                    onClockFormat(next)
                 }
                 SettingRow(Modifier, stringResource(R.string.help_title), "›") { page = SettingsPage.Help }
             }

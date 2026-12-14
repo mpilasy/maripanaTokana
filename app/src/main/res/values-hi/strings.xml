@@ -219,6 +219,10 @@
     <string name="rename_save">सहेजें</string>
     <string name="cd_location_list">मेरे स्थान</string>
     <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_clock_format">घड़ी का प्रारूप</string>
+    <string name="settings_clock_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_clock_12h">१२ घंटे</string>
+    <string name="settings_clock_24h">२४ घंटे</string>
     <string name="settings_back">वापस</string>
     <string name="settings_advanced_mode">उन्नत मोड</string>
     <string name="settings_advanced_off_desc">मौसम स्रोत, अलर्ट और स्थान सेटिंग्स तक पहुँचने के लिए चालू करें</string>

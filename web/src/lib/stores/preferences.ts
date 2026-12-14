@@ -5,6 +5,7 @@ import { writable } from 'svelte/store';
 import { fontPairings } from '#lib/fonts.js';
 import { SUPPORTED_LOCALES } from '#lib/i18n/locales.js';
 import type { WeatherSource } from '#lib/domain/weatherData.js';
+import { setClockFormat, type ClockFormat } from '#lib/utils/date.js';
 
 function persistedWritable<T>(key: string, defaultValue: T) {
 	let initial = defaultValue;
@@ -29,6 +30,10 @@ function persistedWritable<T>(key: string, defaultValue: T) {
 }
 
 export const metricPrimary = persistedWritable<boolean>('metric_primary', true);
+export const clockFormat = persistedWritable<ClockFormat>('clock_format', 'system');
+clockFormat.subscribe((value) => {
+	setClockFormat(value);
+});
 export const fontIndex = persistedWritable<number>('font_index', 0);
 /** The index in SUPPORTED_LOCALES of the first of `languages` (BCP 47 tags) that the app has, else English. */
 export function browserLocaleIndex(languages: readonly string[]): number {

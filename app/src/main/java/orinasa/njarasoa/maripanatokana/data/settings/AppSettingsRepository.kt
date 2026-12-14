@@ -12,9 +12,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import orinasa.njarasoa.maripanatokana.DefaultSettings
 import orinasa.njarasoa.maripanatokana.domain.model.AppSettings
+import orinasa.njarasoa.maripanatokana.domain.model.ClockFormat
 import orinasa.njarasoa.maripanatokana.domain.model.GeocodingSource
 import orinasa.njarasoa.maripanatokana.domain.model.weatherModelFor
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherSource
+import orinasa.njarasoa.maripanatokana.ui.common.CLOCK_FORMAT_KEY
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,6 +42,9 @@ class AppSettingsRepository @Inject constructor(
 
     private fun load() = AppSettings(
         advancedMode = prefs.getBoolean("settings_advanced_mode", false),
+        clockFormat = prefs.getString(CLOCK_FORMAT_KEY, null)
+            ?.let { runCatching { ClockFormat.valueOf(it) }.getOrNull() }
+            ?: ClockFormat.SYSTEM,
         weatherSource = prefs.getString("settings_weather_source", null)
             ?.let { runCatching { WeatherSource.valueOf(it) }.getOrNull() }
             ?: WeatherSource.OPEN_METEO,
@@ -108,6 +113,10 @@ class AppSettingsRepository @Inject constructor(
 
     fun updateAdvancedMode(enabled: Boolean) {
         edit(prefs) { putBoolean("settings_advanced_mode", enabled) }
+    }
+
+    fun updateClockFormat(format: ClockFormat) {
+        edit(prefs) { putString(CLOCK_FORMAT_KEY, format.name) }
     }
 
     companion object {

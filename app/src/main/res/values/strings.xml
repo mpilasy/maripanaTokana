@@ -219,6 +219,10 @@
     <string name="rename_save">Save</string>
     <string name="cd_location_list">My places</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_clock_format">Clock format</string>
+    <string name="settings_clock_system">System default</string>
+    <string name="settings_clock_12h">12-hour</string>
+    <string name="settings_clock_24h">24-hour</string>
     <string name="settings_back">Back</string>
     <string name="settings_advanced_mode">Advanced mode</string>
     <string name="settings_advanced_off_desc">Enable to access weather source, alerts, and location settings</string>

@@ -175,6 +175,7 @@ private fun TvRoot(
     var showSettings by remember { mutableStateOf(false) }
     var metric by remember { mutableStateOf(display.metricPrimary) }
     var localeIndex by remember { mutableIntStateOf(display.localeIndex) }
+    var clockFormat by remember { mutableStateOf(display.clockFormat) }
     var askedPermission by remember { mutableStateOf(false) }
     val locatable = remember { canLocate(context) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { attempt++ }
@@ -282,8 +283,10 @@ private fun TvRoot(
                     display = display,
                     metric = metric,
                     localeIndex = localeIndex,
+                    clockFormat = clockFormat,
                     onMetric = { metric = it },
                     onLocale = { localeIndex = it },
+                    onClockFormat = { clockFormat = it },
                 )
             } else if (showPlaces || s == TvState.NoLocation) {
                 BackHandler(enabled = s != TvState.NoLocation) { showPlaces = false }

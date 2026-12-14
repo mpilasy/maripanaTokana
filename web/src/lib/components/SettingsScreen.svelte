@@ -2,11 +2,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
 	import {
-		weatherSource, weatherApiKey, weatherModel, localeIndex,
+		clockFormat, weatherSource, weatherApiKey, weatherModel, localeIndex,
 		alertsEnabled, alertsNwsEnabled, alertsGdacsEnabled,
 		alertsMeteoAlarmEnabled, alertsJmaEnabled, alertsEcccEnabled,
 		alertsBomEnabled, alertsNhcEnabled,
 	} from '#lib/stores/preferences.js';
+	import type { ClockFormat } from '#lib/utils/date.js';
 	import { testPirateWeatherKey } from '#lib/api/pirateWeather.js';
 	import { _ } from 'svelte-i18n';
 	import SettingsPage from './SettingsPage.svelte';
@@ -29,6 +30,11 @@
 			name: m.name,
 			sub: `${m.centre} · ${$_('weather_model_days', { values: { days: localizeDigits(String(m.days), SUPPORTED_LOCALES[$localeIndex]) } })}`,
 		})),
+	]);
+	let clockOptions = $derived<{ value: ClockFormat; label: string }[]>([
+		{ value: 'system', label: $_('settings_clock_system') },
+		{ value: '12h', label: $_('settings_clock_12h') },
+		{ value: '24h', label: $_('settings_clock_24h') },
 	]);
 	let testState: 'idle' | 'loading' | 'success' | { error: string } = $state('idle');
 
@@ -66,6 +72,26 @@
 </script>
 
 <SettingsPage title={$_('settings_title')} {onBack} {languageFlag} {onCycleLanguage}>
+	<div class="section">
+		<div class="section-title">{$_('settings_clock_format')}</div>
+		<div class="group">
+			{#each clockOptions as opt (opt.value)}
+				<label class="radio-row">
+					<input
+						type="radio"
+						name="clockFormat"
+						value={opt.value}
+						checked={$clockFormat === opt.value}
+						onchange={() => clockFormat.set(opt.value)}
+					/>
+					<span class="radio-label">
+						<span class="radio-main">{opt.label}</span>
+					</span>
+				</label>
+			{/each}
+		</div>
+	</div>
+
 	<div class="section group">
 		<label class="toggle-row advanced-toggle">
 			<span class="advanced-label">{$_('settings_advanced_mode')}</span>

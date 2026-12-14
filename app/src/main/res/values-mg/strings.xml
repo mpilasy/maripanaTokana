@@ -219,6 +219,10 @@
     <string name="rename_save">Tehirizina</string>
     <string name="cd_location_list">Ireo tadidy</string>
     <string name="settings_title">Fandrindrana</string>
+    <string name="settings_clock_format">Endriky ny ora</string>
+    <string name="settings_clock_system">Araka ny rafitra</string>
+    <string name="settings_clock_12h">12 ora</string>
+    <string name="settings_clock_24h">24 ora</string>
     <string name="settings_back">Hiverina</string>
     <string name="settings_advanced_mode">Fomba mandroso</string>
     <string name="settings_advanced_off_desc">Alefaso mba hahafahana manova ny loharanon-toetrandro, ny filazana ary ny toerana</string>

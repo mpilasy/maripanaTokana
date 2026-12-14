@@ -5,9 +5,11 @@ package orinasa.njarasoa.maripanatokana.domain.model
 
 enum class WeatherSource { OPEN_METEO, PIRATE_WEATHER }
 enum class GeocodingSource { SYSTEM_GEOCODER, NOMINATIM }
+enum class ClockFormat { SYSTEM, HOUR_12, HOUR_24 }
 
 data class AppSettings(
     val advancedMode: Boolean = false,
+    val clockFormat: ClockFormat = ClockFormat.SYSTEM,
     val weatherSource: WeatherSource = WeatherSource.OPEN_METEO,
     val weatherApiKey: String = "",
     /** The key of a model in [WEATHER_MODELS], or null for Automatic (Open-Meteo chooses). */

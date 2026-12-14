@@ -1,19 +1,49 @@
 // SPDX-FileCopyrightText: Orinasa Njarasoa
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-let clock24: boolean | null = null;
+export type ClockFormat = 'system' | '12h' | '24h';
 
-/** True when the browser's region uses a 24-hour clock. Found once, then kept. As Android's uses24HourClock(). */
-export function uses24HourClock(): boolean {
-	if (clock24 === null) {
-		const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
-		clock24 = cycle === 'h23' || cycle === 'h24';
+let clock24: boolean | null = null;
+let clockFormatOverride: ClockFormat = 'system';
+
+/** Resolves whether to display a 24-hour clock given the user preference and the browser default. */
+export function resolveUses24HourClock(format: ClockFormat, systemUses24: boolean): boolean {
+	let result: boolean;
+	if (format === '24h') {
+		result = true;
+	} else if (format === '12h') {
+		result = false;
+	} else {
+		result = systemUses24;
 	}
-	return clock24;
+	return result;
+}
+
+/** True when the app shows a 24-hour clock, honoring the user setting over the browser region default. As Android's uses24HourClock(). */
+export function uses24HourClock(): boolean {
+	let result: boolean;
+	if (clockFormatOverride === '24h') {
+		result = true;
+	} else if (clockFormatOverride === '12h') {
+		result = false;
+	} else {
+		if (clock24 === null) {
+			const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
+			clock24 = cycle === 'h23' || cycle === 'h24';
+		}
+		result = clock24;
+	}
+	return result;
+}
+
+/** Sets the user clock format preference ('system', '12h', or '24h'). */
+export function setClockFormat(format: ClockFormat): void {
+	clockFormatOverride = format === '12h' || format === '24h' ? format : 'system';
 }
 
 /** Sets the clock for tests; null finds it again from the browser. */
 export function setUses24HourClock(value: boolean | null): void {
+	clockFormatOverride = 'system';
 	clock24 = value;
 }
 

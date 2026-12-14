@@ -4,7 +4,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
 	formatDate, formatShortDate, formatDayName, formatDayMonth, formatTime, formatHourInDeviceTime, formatHourAtLocation,
-	formatTimeAtLocation, formatLocationCurrentTime, formatAlertTime, uses24HourClock, setUses24HourClock
+	formatTimeAtLocation, formatLocationCurrentTime, formatAlertTime, uses24HourClock, setUses24HourClock,
+	setClockFormat, resolveUses24HourClock
 } from './date';
 
 describe('date formatting', () => {
@@ -199,6 +200,18 @@ describe('clock (24-hour or 12-hour)', () => {
 		setUses24HourClock(null);
 		const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
 		expect(uses24HourClock()).toBe(cycle === 'h23' || cycle === 'h24');
+	});
+
+	it('honors an explicit 12h or 24h clock format override', () => {
+		expect(resolveUses24HourClock('system', true)).toBe(true);
+		expect(resolveUses24HourClock('system', false)).toBe(false);
+		expect(resolveUses24HourClock('12h', true)).toBe(false);
+		expect(resolveUses24HourClock('24h', false)).toBe(true);
+		setClockFormat('12h');
+		expect(uses24HourClock()).toBe(false);
+		setClockFormat('24h');
+		expect(uses24HourClock()).toBe(true);
+		setClockFormat('system');
 	});
 
 	describe('24-hour', () => {

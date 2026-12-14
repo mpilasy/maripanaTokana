@@ -273,7 +273,7 @@ Related values share a plot: temperature with dew point, heat index and wind chi
 
 `TvDetails.kt` has the current conditions: a row of two wide tiles (temperature, precipitation), then two rows of six tiles. The same file has the air-quality screen (both standards, pollutants, pollen) and the alerts screen with the full text.
 
-`TvPlaces.kt` has the search, the device location and the saved places, with the same storage as the phone. `TvSettings.kt` has the Settings page (units, language and Help) and the About and Licenses pages (see section 13).
+`TvPlaces.kt` has the search, the device location and the saved places, with the same storage as the phone. `TvSettings.kt` has the Settings page (units, language, clock format and Help) and the About and Licenses pages (see section 13).
 
 `TvDream.kt` is the screensaver, a `DreamService`. It shows the time, the weather of the place that the TV app shows, the worst alert and the next hours. The content drifts to prevent screen burn-in. A phone can also use this screensaver.
 
@@ -302,7 +302,7 @@ On the first start, the app uses the first device language (Android, `DefaultLan
 
 Numbers use `Locale.US` internally. At display time, `localizeDigits()` (Android `SupportedLocale.localizeDigits()`) changes the digits, and changes the decimal point to the separator of the language: a comma for French, Spanish and Malagasy, and `٫` for Arabic.
 
-Times follow the 24-hour or 12-hour clock of the device (Android `DateFormat.is24HourFormat`, which defaults to the device region) or of the browser region (web `Intl` `hourCycle`). The helpers are in `ui/common/ClockFormat.kt` (`uses24HourClock`, `clockPattern`, `hourLabelPattern`, `clockFormat`) and `web/src/lib/utils/date.ts` (`uses24HourClock`, `formatTimeAtLocation`, `formatHourAtLocation`).
+Times follow the clock format setting (System default, 12-hour or 24-hour; System follows the 24-hour or 12-hour clock of the device on Android or of the browser region on the web). The helpers are in `ui/common/ClockFormat.kt` (`uses24HourClock`, `resolveUses24HourClock`, `clockPattern`, `hourLabelPattern`, `clockFormat`) and `web/src/lib/utils/date.ts` (`uses24HourClock`, `setClockFormat`, `resolveUses24HourClock`, `formatTimeAtLocation`, `formatHourAtLocation`).
 
 A time with minutes is "21:05" or "9:05 PM". A full-hour label is "21:00" or "9 PM", but a place or device at a :30 or :45 offset keeps the minutes. The AM/PM marker is in the app language and has no dots, because the digit helper changes dots to commas.
 
@@ -340,7 +340,7 @@ Turning it off clears a place preview and loads the device weather again. Search
 
 ## 13. Settings and pluggable data sources
 
-The Settings screen always shows the Advanced mode switch and an About row. With Advanced mode on, Settings also has these controls:
+The Settings screen always shows the Clock format choice (System default, 12-hour or 24-hour), the Advanced mode switch and an About row. With Advanced mode on, Settings also has these controls:
 - The weather source: Open-Meteo (the default, with no key) or Pirate Weather (an optional API key, with a test button next to it).
 - The weather model, for Open-Meteo only: Automatic (the default) or one model from `WEATHER_MODELS` (ECMWF IFS, ECMWF AIFS, GFS, ICON, Météo-France, UK Met Office, GEM, JMA). Each model has its own number of forecast days. Android: `WeatherModel.kt`. Web: `domain/weatherModel.ts`.
 - The location section. Android: the geocoding source, the system geocoder or Nominatim. Web: information about geocoding.

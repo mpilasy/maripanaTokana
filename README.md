@@ -48,7 +48,7 @@ For a place in another time zone, the header shows its local time. When the app 
 - Share a card as an image. The image file has no GPS data.
 - Pull down, or tap the update time, to refresh. The app also refreshes when you come back to it and the data is more than 30 minutes old.
 - Help, About and Licenses pages. About has QR codes, so you can give the app to another person.
-- Advanced mode, in Settings, adds the choice of weather source, Open-Meteo model, alert sources and (on Android) geocoder.
+- Settings lets you choose a 12-hour or 24-hour clock (or follow the system). Advanced mode adds the choice of weather source, Open-Meteo model, alert sources and (on Android) geocoder.
 
 On Android, two home-screen widgets (4x1 and 4x2) refresh every 30 minutes. In the web app, the About page has an "Add to Home screen" badge. On iPhone and iPad, the Help page also shows how to add the app to the Home Screen.
 

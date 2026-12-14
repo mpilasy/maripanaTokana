@@ -219,6 +219,10 @@
     <string name="rename_save">Guardar</string>
     <string name="cd_location_list">Mis lugares</string>
     <string name="settings_title">Ajustes</string>
+    <string name="settings_clock_format">Formato de hora</string>
+    <string name="settings_clock_system">Predeterminado del sistema</string>
+    <string name="settings_clock_12h">12 horas</string>
+    <string name="settings_clock_24h">24 horas</string>
     <string name="settings_back">Atrás</string>
     <string name="settings_advanced_mode">Modo avanzado</string>
     <string name="settings_advanced_off_desc">Actívalo para acceder a los ajustes de fuente meteorológica, alertas y ubicación</string>

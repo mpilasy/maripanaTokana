@@ -219,6 +219,10 @@
     <string name="rename_save">保存</string>
     <string name="cd_location_list">我的地点</string>
     <string name="settings_title">设置</string>
+    <string name="settings_clock_format">时间格式</string>
+    <string name="settings_clock_system">跟随系统</string>
+    <string name="settings_clock_12h">12小时制</string>
+    <string name="settings_clock_24h">24小时制</string>
     <string name="settings_back">返回</string>
     <string name="settings_advanced_mode">高级模式</string>
     <string name="settings_advanced_off_desc">开启后可访问天气来源、预警和位置设置</string>

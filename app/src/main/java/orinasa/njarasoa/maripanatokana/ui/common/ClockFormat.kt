@@ -5,11 +5,31 @@ package orinasa.njarasoa.maripanatokana.ui.common
 
 import android.content.Context
 import android.text.format.DateFormat
+import orinasa.njarasoa.maripanatokana.domain.model.ClockFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** True when the device shows a 24-hour clock. The default comes from the device region. */
-fun uses24HourClock(context: Context): Boolean = DateFormat.is24HourFormat(context)
+const val CLOCK_FORMAT_PREFS = "widget_prefs"
+const val CLOCK_FORMAT_KEY = "settings_clock_format"
+
+/** Resolves whether to display a 24-hour clock given the user preference and the device default. */
+fun resolveUses24HourClock(clockFormat: ClockFormat, systemUses24: Boolean): Boolean = when (clockFormat) {
+    ClockFormat.SYSTEM -> systemUses24
+    ClockFormat.HOUR_12 -> false
+    ClockFormat.HOUR_24 -> true
+}
+
+/** Reads the saved clock format preference from shared preferences, defaulting to [ClockFormat.SYSTEM]. */
+fun readClockFormat(context: Context): ClockFormat {
+    val stored = context.getSharedPreferences(CLOCK_FORMAT_PREFS, Context.MODE_PRIVATE)
+        .getString(CLOCK_FORMAT_KEY, null)
+    val parsed = stored?.let { runCatching { ClockFormat.valueOf(it) }.getOrNull() } ?: ClockFormat.SYSTEM
+    return parsed
+}
+
+/** True when the app shows a 24-hour clock, honoring the user setting over the device region default. */
+fun uses24HourClock(context: Context): Boolean =
+    resolveUses24HourClock(readClockFormat(context), DateFormat.is24HourFormat(context))
 
 /** A time with minutes: "HH:mm" (24-hour) or "h:mm a" (12-hour, for example "9:05 PM"). */
 fun clockPattern(uses24: Boolean): String = if (uses24) "HH:mm" else "h:mm a"

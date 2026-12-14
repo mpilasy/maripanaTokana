@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import orinasa.njarasoa.maripanatokana.R
+import orinasa.njarasoa.maripanatokana.domain.model.ClockFormat
 import orinasa.njarasoa.maripanatokana.domain.model.GeocodingSource
 import orinasa.njarasoa.maripanatokana.domain.model.WEATHER_MODELS
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherSource
@@ -87,6 +88,33 @@ fun SettingsScreen(
     val testState by viewModel.testState.collectAsState()
 
     SettingsPage(title = stringResource(R.string.settings_title), onBack = onBack, languageFlag = languageFlag, onCycleLanguage = onCycleLanguage, onSelectLanguage = onSelectLanguage) {
+        // — Clock format —
+        SectionHeader(stringResource(R.string.settings_clock_format))
+        SettingsGroup {
+            Column(Modifier.selectableGroup()) {
+                ClockFormat.entries.forEach { format ->
+                    val selected = settings.clockFormat == format
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = selected, onClick = { viewModel.updateClockFormat(format) }, role = Role.RadioButton)
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onSurface, unselectedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(format.displayName(), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
         // — Advanced Mode —
         SettingsGroup {
         Row(
@@ -429,4 +457,11 @@ private fun WeatherSource.requiresApiKey() = this == WeatherSource.PIRATE_WEATHE
 private fun GeocodingSource.displayName() = when (this) {
     GeocodingSource.SYSTEM_GEOCODER -> stringResource(R.string.settings_geocoder_system)
     GeocodingSource.NOMINATIM -> stringResource(R.string.settings_geocoder_nominatim)
+}
+
+@Composable
+private fun ClockFormat.displayName() = when (this) {
+    ClockFormat.SYSTEM -> stringResource(R.string.settings_clock_system)
+    ClockFormat.HOUR_12 -> stringResource(R.string.settings_clock_12h)
+    ClockFormat.HOUR_24 -> stringResource(R.string.settings_clock_24h)
 }

@@ -14,6 +14,7 @@ import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.PirateWeatherApiService
 import orinasa.njarasoa.maripanatokana.data.settings.AppSettingsRepository
 import orinasa.njarasoa.maripanatokana.domain.model.AppSettings
+import orinasa.njarasoa.maripanatokana.domain.model.ClockFormat
 import orinasa.njarasoa.maripanatokana.domain.model.GeocodingSource
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherSource
 import retrofit2.HttpException
@@ -76,6 +77,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateWeatherModel(key: String?) = repository.updateWeatherModel(key)
+    fun updateClockFormat(format: ClockFormat) = repository.updateClockFormat(format)
     fun updateAdvancedMode(enabled: Boolean) = repository.updateAdvancedMode(enabled)
     fun updateGeocodingSource(source: GeocodingSource) = repository.updateGeocodingSource(source)
     fun updateAlertsEnabled(enabled: Boolean) = repository.updateAlertsEnabled(enabled)
