@@ -62,6 +62,7 @@ const PLACEHOLDER_ORDER = {
 	daylight_shorter: ['delta'],
 	alert_sources_unavailable: ['sources'],
 	refresh_failed: ['time'],
+	place_weather_age_minutes: ['minutes'],
 	outlook_rain_from: ['time'],
 	outlook_rain_until: ['time'],
 	outlook_snow_from: ['time'],

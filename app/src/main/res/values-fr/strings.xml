@@ -51,6 +51,8 @@
     <string name="alert_sources_unavailable">Sources d\'alertes indisponibles : %1$s</string>
     <string name="last_known_location">Dernière position connue utilisée</string>
     <string name="updated_time">Mis à jour %1$s</string>
+    <string name="place_weather_age_now">à l’instant</string>
+    <string name="place_weather_age_minutes">il y a %1$s min</string>
     <string name="feels_like">Ressenti</string>
     <string name="no_precip">Pas de précipitations</string>
     <string name="precip_chance">Probabilité %1$s</string>

@@ -51,6 +51,8 @@
     <string name="alert_sources_unavailable">مصادر التنبيهات غير متاحة: %1$s</string>
     <string name="last_known_location">استخدام آخر موقع معروف</string>
     <string name="updated_time">تم التحديث: %1$s</string>
+    <string name="place_weather_age_now">الآن</string>
+    <string name="place_weather_age_minutes">منذ %1$s د</string>
     <string name="feels_like">الإحساس بالحرارة</string>
     <string name="no_precip">لا هطول</string>
     <string name="precip_chance">احتمال %1$s</string>

@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "مصادر التنبيهات غير متاحة: {sources}",
 	"last_known_location": "استخدام آخر موقع معروف",
 	"updated_time": "تم التحديث: {time}",
+	"place_weather_age_now": "الآن",
+	"place_weather_age_minutes": "منذ {minutes} د",
 	"feels_like": "الإحساس بالحرارة",
 	"no_precip": "لا هطول",
 	"precip_chance": "احتمال {value}",

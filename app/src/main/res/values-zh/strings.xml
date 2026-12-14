@@ -51,6 +51,8 @@
     <string name="alert_sources_unavailable">预警来源不可用：%1$s</string>
     <string name="last_known_location">正在使用上次已知位置</string>
     <string name="updated_time">已更新: %1$s</string>
+    <string name="place_weather_age_now">刚刚</string>
+    <string name="place_weather_age_minutes">%1$s 分钟前</string>
     <string name="feels_like">体感温度</string>
     <string name="no_precip">无降水</string>
     <string name="precip_chance">概率 %1$s</string>

@@ -48,6 +48,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.GeocodingResult
+import orinasa.njarasoa.maripanatokana.data.repository.PLACE_SUMMARY_MAX_AGE_MS
 import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
 import orinasa.njarasoa.maripanatokana.domain.model.SavedLocation
 import orinasa.njarasoa.maripanatokana.ui.common.components.WeatherIcon
@@ -195,6 +196,8 @@ internal fun PlacesScreen(
 @Composable
 private fun PlaceRow(name: String, subtext: String?, active: Boolean, summary: PlaceWeatherSummary?, modifier: Modifier, onClick: () -> Unit) {
     val metric = LocalMetricPrimary.current
+    val nowMs = System.currentTimeMillis()
+    val freshSummary = summary?.takeIf { nowMs - it.timestamp < PLACE_SUMMARY_MAX_AGE_MS }
     FocusCard(modifier.fillMaxWidth(), onClick) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -205,14 +208,23 @@ private fun PlaceRow(name: String, subtext: String?, active: Boolean, summary: P
                 Text(if (active) "● $name" else name, localize = false, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 if (!subtext.isNullOrBlank()) Text(subtext, localize = false, color = Dim, fontSize = 16.sp, maxLines = 1)
             }
-            if (summary != null) {
-                val (tempP, tempS) = summary.temperature.displayDual(metric)
+            if (freshSummary != null) {
+                val (tempP, tempS) = freshSummary.temperature.displayDual(metric)
+                val ageMin = (nowMs - freshSummary.timestamp).coerceAtLeast(0L) / 60_000L
+                val ageText = if (ageMin == 0L) {
+                    stringResource(R.string.place_weather_age_now)
+                } else {
+                    stringResource(R.string.place_weather_age_minutes, "$ageMin")
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    WeatherIcon(summary.weatherCode, night = summary.isNight, size = 34.dp)
-                    Text(ltr("$tempP · $tempS"), color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    WeatherIcon(freshSummary.weatherCode, night = freshSummary.isNight, size = 34.dp)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(ltr("$tempP · $tempS"), color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(ageText, color = Dim, fontSize = 14.sp, maxLines = 1)
+                    }
                 }
             }
         }

@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "सतर्कता स्रोतहरू उपलब्ध छैनन्: {sources}",
 	"last_known_location": "अन्तिम ज्ञात स्थान प्रयोग गरिँदै",
 	"updated_time": "अद्यावधिक: {time}",
+	"place_weather_age_now": "अहिले",
+	"place_weather_age_minutes": "{minutes} मिनेट अघि",
 	"feels_like": "अनुभूत तापक्रम",
 	"no_precip": "वर्षा छैन",
 	"precip_chance": "सम्भावना {value}",

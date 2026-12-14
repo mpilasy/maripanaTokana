@@ -179,6 +179,7 @@ import orinasa.njarasoa.maripanatokana.BuildConfig
 import orinasa.njarasoa.maripanatokana.MainActivity
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.location.PlusCode
+import orinasa.njarasoa.maripanatokana.data.repository.PLACE_SUMMARY_MAX_AGE_MS
 import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
 import orinasa.njarasoa.maripanatokana.data.remote.wmoDescriptionRes
 import orinasa.njarasoa.maripanatokana.data.remote.wmoEmoji
@@ -636,7 +637,8 @@ internal fun WeatherContent(
                                         val miText = "${(km / 1.609344).roundToInt()} mi"
                                         localizeDigits(if (metricPrimary) "$kmText · $miText" else "$miText · $kmText")
                                     }
-                                    val summary = locationSummaries.getOrNull(i)
+                                    val nowMs = System.currentTimeMillis()
+                                    val summary = locationSummaries.getOrNull(i)?.takeIf { nowMs - it.timestamp < PLACE_SUMMARY_MAX_AGE_MS }
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = (name ?: stringResource(R.string.current_location)) + (distance?.let { " ($it)" } ?: ""),
@@ -646,6 +648,12 @@ internal fun WeatherContent(
                                         )
                                         if (summary != null) {
                                             val (tempP, tempS) = summary.temperature.displayDual(metricPrimary)
+                                            val ageMin = (nowMs - summary.timestamp).coerceAtLeast(0L) / 60_000L
+                                            val ageText = if (ageMin == 0L) {
+                                                stringResource(R.string.place_weather_age_now)
+                                            } else {
+                                                stringResource(R.string.place_weather_age_minutes, localizeDigits("$ageMin"))
+                                            }
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -657,6 +665,12 @@ internal fun WeatherContent(
                                                     fontFamily = bodyFont,
                                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                                                     style = TextStyle(textDirection = TextDirection.Ltr),
+                                                )
+                                                Text(
+                                                    text = "· $ageText",
+                                                    fontSize = 12.sp,
+                                                    fontFamily = bodyFont,
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                                 )
                                             }
                                         }

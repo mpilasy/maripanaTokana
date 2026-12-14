@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "अलर्ट स्रोत उपलब्ध नहीं: {sources}",
 	"last_known_location": "अंतिम ज्ञात स्थान का उपयोग हो रहा है",
 	"updated_time": "अपडेट किया {time}",
+	"place_weather_age_now": "अभी",
+	"place_weather_age_minutes": "{minutes} मिनट पहले",
 	"feels_like": "अनुभव",
 	"no_precip": "वर्षा नहीं",
 	"precip_chance": "संभावना {value}",

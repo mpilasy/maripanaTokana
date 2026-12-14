@@ -3,7 +3,7 @@
 <script lang="ts">
 	import { _, json } from 'svelte-i18n';
 	import { weatherState, isRefreshing, doFetchWeather, updateLocationName, refreshFailed, refreshError, lastKnownLocation } from '#lib/stores/weather.js';
-	import { clearPlaceSummaries, loadPlaceSummaries, type PlaceWeatherSummary } from '#lib/stores/weatherSnapshot.js';
+	import { clearPlaceSummaries, loadPlaceSummaries, PLACE_SUMMARY_MAX_AGE_MS, type PlaceWeatherSummary } from '#lib/stores/weatherSnapshot.js';
 	import WeatherIcon from './WeatherIcon.svelte';
 	import {
 		initAdvancedMode,
@@ -164,6 +164,18 @@
 		void $weatherState;
 		return loadPlaceSummaries();
 	});
+	let pickerNow = $derived.by(() => {
+		void pickerOpen;
+		void $weatherState;
+		return Date.now();
+	});
+
+	function formatPlaceAge(timestamp: number, nowMs: number): string {
+		const ageMin = Math.floor(Math.max(0, nowMs - timestamp) / 60_000);
+		return ageMin === 0
+			? $_('place_weather_age_now')
+			: $_('place_weather_age_minutes', { values: { minutes: loc(String(ageMin)) } });
+	}
 	// The favorite in the rename dialog: the one on screen (hold its name) or one in the list of places (its pencil)
 	let renamingId = $state<string | null>(null);
 	const savedById = (id: string | null) => $savedLocations.find((l) => l.id === id);
@@ -539,7 +551,8 @@
 							<div class="location-picker" role="menu" dir={SUPPORTED_LOCALES[$localeIndex].tag === 'ar' ? 'rtl' : 'ltr'}>
 								{#each placeList(data.latitude, data.longitude) as { id, km } (id ?? 'current')}
 									{@const isCurrent = id === $activeLocationId && !$locationOverride}
-									{@const summary = placeSummaries[id ?? 'gps']}
+									{@const rawSummary = placeSummaries[id ?? 'gps']}
+									{@const summary = rawSummary && pickerNow - rawSummary.timestamp < PLACE_SUMMARY_MAX_AGE_MS ? rawSummary : undefined}
 									<div class="picker-row">
 									<button type="button" role="menuitem" class="picker-item" class:current={isCurrent}
 										onclick={(e) => { e.stopPropagation(); pickerOpen = false; if (!isCurrent) switchToLocation(id); }}>
@@ -558,6 +571,7 @@
 												<span class="picker-weather">
 													<WeatherIcon code={summary.weatherCode} night={summary.isNight} size={18} decorative />
 													<bdi dir="ltr">{loc(`${tempP} · ${tempS}`)}</bdi>
+													<span class="picker-age">· {formatPlaceAge(summary.timestamp, pickerNow)}</span>
 												</span>
 											{/if}
 										</span>
@@ -1289,6 +1303,10 @@
 		font-size: 0.75rem;
 		font-weight: 400;
 		color: rgba(255, 255, 255, 0.65);
+	}
+
+	.picker-age {
+		color: rgba(255, 255, 255, 0.5);
 	}
 
 	.picker-item.current {

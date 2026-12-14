@@ -73,11 +73,13 @@ describe('weather snapshot', () => {
 		expect(loadSnapshot('gps')).toBeNull();
 	});
 
-	it('stores per-place summaries on saveSnapshot, drops stale entries, and skips previews', () => {
+	it('stores per-place summaries on saveSnapshot, drops entries 4h or older, and skips previews', () => {
 		const now = 1_700_000_000_000;
 		const fresh = { ...sample, weatherCode: 2, sunrise: (now - 10_000_000) / 1000, sunset: (now + 10_000_000) / 1000, timestamp: now - 3_600_000 } as unknown as WeatherData;
+		const boundary = { ...sample, weatherCode: 3, sunrise: 0, sunset: 0, timestamp: now - PLACE_SUMMARY_MAX_AGE_MS } as unknown as WeatherData;
 		const stale = { ...sample, weatherCode: 61, sunrise: 0, sunset: 0, timestamp: now - PLACE_SUMMARY_MAX_AGE_MS - 1_000 } as unknown as WeatherData;
 		saveSnapshot('gps', fresh);
+		saveSnapshot('place-boundary', boundary);
 		saveSnapshot('place-stale', stale);
 		saveSnapshot('preview', fresh);
 

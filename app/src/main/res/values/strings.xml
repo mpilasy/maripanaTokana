@@ -51,6 +51,8 @@
     <string name="alert_sources_unavailable">Alert sources unavailable: %1$s</string>
     <string name="last_known_location">Using last known location</string>
     <string name="updated_time">Updated: %1$s</string>
+    <string name="place_weather_age_now">just now</string>
+    <string name="place_weather_age_minutes">%1$s min ago</string>
     <string name="feels_like">Feels Like</string>
     <string name="no_precip">No precip</string>
     <string name="precip_chance">%1$s chance</string>

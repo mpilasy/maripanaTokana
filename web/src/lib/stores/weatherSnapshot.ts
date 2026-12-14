@@ -13,7 +13,7 @@ const STORAGE_KEY = 'weather_snapshot_v2';
 const OLD_STORAGE_KEY = 'weather_snapshot';
 const SUMMARIES_STORAGE_KEY = 'place_weather_summaries_v1';
 const MAX_STORED_SUMMARIES = 50;
-export const PLACE_SUMMARY_MAX_AGE_MS = 24 * 3_600_000;
+export const PLACE_SUMMARY_MAX_AGE_MS = 4 * 3_600_000;
 
 export interface PlaceWeatherSummary {
 	temperature: Temperature;
@@ -107,7 +107,7 @@ export function loadPlaceSummaries(nowMs = Date.now()): Record<string, PlaceWeat
 			Number.isFinite(entry.tempC) &&
 			typeof entry.weatherCode === 'number' &&
 			typeof entry.timestamp === 'number' &&
-			nowMs - entry.timestamp <= PLACE_SUMMARY_MAX_AGE_MS
+			nowMs - entry.timestamp < PLACE_SUMMARY_MAX_AGE_MS
 		) {
 			result[key] = {
 				temperature: Temperature.fromCelsius(entry.tempC),

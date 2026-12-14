@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "Alert sources unavailable: {sources}",
 	"last_known_location": "Using last known location",
 	"updated_time": "Updated: {time}",
+	"place_weather_age_now": "just now",
+	"place_weather_age_minutes": "{minutes} min ago",
 	"feels_like": "Feels Like",
 	"no_precip": "No precip",
 	"precip_chance": "{value} chance",

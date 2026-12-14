@@ -36,7 +36,7 @@ The weather data comes from [Open-Meteo](https://open-meteo.com), with no key, o
 
 ### Places
 
-Search by city, postal code, coordinates or Plus Code. The web app also accepts a map link in the search box. A place that you search for shows for 12 hours, then the app goes back to your location. Tap the heart to save it. When you have saved places, tap the place name to open the list of places: your location first, then the saved places, nearest first, each with its last cached temperature and weather icon when available. The pin goes back to your location. Hold the name of a saved place to rename it. You can also share a map link or coordinates to the app.
+Search by city, postal code, coordinates or Plus Code. The web app also accepts a map link in the search box. A place that you search for shows for 12 hours, then the app goes back to your location. Tap the heart to save it. When you have saved places, tap the place name to open the list of places: your location first, then the saved places, nearest first, each with its cached temperature, weather icon and age in minutes when less than 4 hours old. The pin goes back to your location. Hold the name of a saved place to rename it. You can also share a map link or coordinates to the app.
 
 For a place in another time zone, the header shows its local time. When the app uses an old location, the header says so. On Android, this is a location fix more than 30 minutes old. The grid icon shows the coordinates and the Plus Code: tap one to open a map, or hold it to copy it.
 

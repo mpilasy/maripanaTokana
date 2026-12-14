@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "预警来源不可用：{sources}",
 	"last_known_location": "正在使用上次已知位置",
 	"updated_time": "已更新: {time}",
+	"place_weather_age_now": "刚刚",
+	"place_weather_age_minutes": "{minutes} 分钟前",
 	"feels_like": "体感温度",
 	"no_precip": "无降水",
 	"precip_chance": "概率 {value}",

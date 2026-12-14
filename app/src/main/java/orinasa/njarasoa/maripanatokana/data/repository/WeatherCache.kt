@@ -14,7 +14,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-const val PLACE_SUMMARY_MAX_AGE_MS = 24 * 3_600_000L
+const val PLACE_SUMMARY_MAX_AGE_MS = 4 * 3_600_000L
 
 /** Cached temperature and weather icon for one place in the saved-places list. */
 data class PlaceWeatherSummary(
@@ -62,13 +62,13 @@ class WeatherCache(private val dir: File) {
         null
     }
 
-    /** Loads cached summaries (at most 24 hours old) for [keys], skipping missing or stale entries. */
+    /** Loads cached summaries (strictly less than 4 hours old) for [keys], skipping missing or stale entries. */
     @Synchronized
     fun loadSummaries(keys: List<String>, nowMs: Long = System.currentTimeMillis()): Map<String, PlaceWeatherSummary> {
         val summaries = LinkedHashMap<String, PlaceWeatherSummary>()
         for (key in keys) {
             val data = load(key)
-            if (data != null && nowMs - data.timestamp <= PLACE_SUMMARY_MAX_AGE_MS && data.temperature.celsius.isFinite()) {
+            if (data != null && nowMs - data.timestamp < PLACE_SUMMARY_MAX_AGE_MS && data.temperature.celsius.isFinite()) {
                 summaries[key] = PlaceWeatherSummary(
                     temperature = data.temperature,
                     weatherCode = data.weatherCode,

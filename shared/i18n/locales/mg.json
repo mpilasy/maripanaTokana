@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "Tsy takatra ny loharanon'ny filazana: {sources}",
 	"last_known_location": "Ny toerana azo farany no ampiasaina",
 	"updated_time": "Nalaina tamin'ny {time}",
+	"place_weather_age_now": "vao izao",
+	"place_weather_age_minutes": "{minutes} min lasa",
 	"feels_like": "Ohatry ny",
 	"no_precip": "Tsy misy orana",
 	"precip_chance": "Mety {value}",

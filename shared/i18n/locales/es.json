@@ -74,6 +74,8 @@
 	"alert_sources_unavailable": "Fuentes de alertas no disponibles: {sources}",
 	"last_known_location": "Usando la última ubicación conocida",
 	"updated_time": "Actualizado: {time}",
+	"place_weather_age_now": "ahora",
+	"place_weather_age_minutes": "hace {minutes} min",
 	"feels_like": "Sensación térmica",
 	"no_precip": "Sin precipitación",
 	"precip_chance": "Probabilidad {value}",

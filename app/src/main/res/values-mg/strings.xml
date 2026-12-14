@@ -51,6 +51,8 @@
     <string name="alert_sources_unavailable">Tsy takatra ny loharanon\'ny filazana: %1$s</string>
     <string name="last_known_location">Ny toerana azo farany no ampiasaina</string>
     <string name="updated_time">Nalaina tamin\'ny %1$s</string>
+    <string name="place_weather_age_now">vao izao</string>
+    <string name="place_weather_age_minutes">%1$s min lasa</string>
     <string name="feels_like">Ohatry ny</string>
     <string name="no_precip">Tsy misy orana</string>
     <string name="precip_chance">Mety %1$s</string>
