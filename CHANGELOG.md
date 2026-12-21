@@ -8,6 +8,13 @@ Versions with no change that users can see are not listed. There is no 1.4.2: th
 
 ## [Unreleased]
 
+## [2026.12.21.01] - 2026-12-21
+
+- Phone, TV and web: when you open the list of places, the app loads the weather again for each place that has no weather or whose weather is 2 hours old or more. The list is full when you open it.
+- Phone, TV and web: the age of a place in the list shows hours and minutes after 60 minutes, for example "2h2m ago", instead of "122 min ago".
+- Phone: the list of places and the language and font lists now stay in the language that you chose. After a change of language, they could show the old language.
+- Technical: Vite 8.4.4 and svelte-check 4.8.1 (web).
+
 ## [2026.12.14.01] - 2026-12-14
 
 - Phone, TV and web: the Pressure tile in Current Conditions now shows whether pressure is rising, steady or falling over the next 3 hours.
