@@ -505,6 +505,7 @@ private fun WeatherMainScreen(
                                 { renameLocationId = activeSavedLocation.id }
                             } else null,
                             // Index 0 is the current location, which has no name to change
+                            onPlaceListOpened = viewModel::refreshStalePlaces,
                             onRenameLocation = { i -> renameLocationId = savedLocations.getOrNull(i - 1)?.id },
                             onManageLocationsClicked = viewModel::onManageLocationsClicked,
                             onOpenSettings = onOpenSettings,

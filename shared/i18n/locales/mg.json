@@ -76,6 +76,8 @@
 	"updated_time": "Nalaina tamin'ny {time}",
 	"place_weather_age_now": "vao izao",
 	"place_weather_age_minutes": "{minutes}m lasa",
+	"place_weather_age_hours": "{hours}o{minutes}m lasa",
+	"place_weather_age_whole_hours": "{hours}o lasa",
 	"feels_like": "Ohatry ny",
 	"no_precip": "Tsy misy orana",
 	"precip_chance": "Mety {value}",

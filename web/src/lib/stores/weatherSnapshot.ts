@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Orinasa Njarasoa
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { writable } from 'svelte/store';
 import { isDaytime, type WeatherData } from '#lib/domain/weatherData.js';
 import { Temperature } from '#lib/domain/temperature.js';
 import { WindSpeed } from '#lib/domain/windSpeed.js';
@@ -14,6 +15,10 @@ const OLD_STORAGE_KEY = 'weather_snapshot';
 const SUMMARIES_STORAGE_KEY = 'place_weather_summaries_v1';
 const MAX_STORED_SUMMARIES = 50;
 export const PLACE_SUMMARY_MAX_AGE_MS = 4 * 3_600_000;
+/** The list of places loads again a place that is this old, or has no summary. */
+export const PLACE_SUMMARY_REFRESH_AGE_MS = 2 * 3_600_000;
+/** Counts the saved summaries, so that a list on screen reads them again. */
+export const placeSummariesVersion = writable(0);
 
 export interface PlaceWeatherSummary {
 	temperature: Temperature;
@@ -77,7 +82,7 @@ function readStoredSummaries(): Record<string, StoredPlaceSummary> {
 	return parsed;
 }
 
-function savePlaceSummary(key: string, data: WeatherData): void {
+export function savePlaceSummary(key: string, data: WeatherData): void {
 	if (key !== 'preview' && Number.isFinite(data.temperature.celsius)) {
 		try {
 			const map = readStoredSummaries();
@@ -91,6 +96,7 @@ function savePlaceSummary(key: string, data: WeatherData): void {
 				.sort((a, b) => b[1].timestamp - a[1].timestamp)
 				.slice(0, MAX_STORED_SUMMARIES);
 			localStorage.setItem(SUMMARIES_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+			placeSummariesVersion.update((n) => n + 1);
 		} catch {
 			// storage unavailable or full
 		}

@@ -24,6 +24,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.GeocodingResult
+import orinasa.njarasoa.maripanatokana.data.repository.PlaceToRefresh
 import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
 import orinasa.njarasoa.maripanatokana.data.repository.WeatherCache
 import orinasa.njarasoa.maripanatokana.data.source.toFetchError
@@ -197,6 +198,35 @@ class WeatherViewModel(
         viewModelScope.launch {
             val keys = listOf("gps") + locations.map { it.id }
             _placeSummaries.value = withContext(io) { weatherCache.loadSummaries(keys) }
+        }
+    }
+
+    private var stalePlacesJob: Job? = null
+
+    /**
+     * Loads again the places of the list of places (the favorites and the device place) whose weather is 2 hours old
+     * or missing. The place on screen loads itself. A failure leaves the old weather.
+     */
+    fun refreshStalePlaces() {
+        if (stalePlacesJob?.isActive == true) return
+        stalePlacesJob = viewModelScope.launch {
+            val shownKey = if (_previewLat.value != null) "preview" else _activeLocationId.value ?: "gps"
+            val stale = withContext(io) {
+                val gps = weatherCache.load("gps")?.let { d ->
+                    val lat = d.latitude
+                    val lon = d.longitude
+                    if (lat != null && lon != null) PlaceToRefresh("gps", lat, lon, d.locationName, d.locationSubtext) else null
+                }
+                val favorites = _savedLocations.value.map { PlaceToRefresh(it.id, it.latitude, it.longitude, it.displayName, it.subtext) }
+                weatherCache.stalePlaces((listOfNotNull(gps) + favorites).filter { it.key != shownKey })
+            }
+            for (place in stale) {
+                weatherRepository.getWeather(place.latitude, place.longitude).onSuccess { data ->
+                    val named = data.copy(locationName = place.name ?: data.locationName, locationSubtext = data.locationSubtext ?: place.subtext)
+                    withContext(io) { weatherCache.save(place.key, named) }
+                    refreshPlaceSummaries()
+                }
+            }
         }
     }
 

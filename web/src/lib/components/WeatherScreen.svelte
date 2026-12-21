@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
 	import { _, json } from 'svelte-i18n';
-	import { weatherState, isRefreshing, doFetchWeather, updateLocationName, refreshFailed, refreshError, lastKnownLocation } from '#lib/stores/weather.js';
-	import { clearPlaceSummaries, loadPlaceSummaries, PLACE_SUMMARY_MAX_AGE_MS, type PlaceWeatherSummary } from '#lib/stores/weatherSnapshot.js';
+	import { weatherState, isRefreshing, refreshStalePlaceSummaries, doFetchWeather, updateLocationName, refreshFailed, refreshError, lastKnownLocation } from '#lib/stores/weather.js';
+	import { clearPlaceSummaries, loadPlaceSummaries, placeSummariesVersion, PLACE_SUMMARY_MAX_AGE_MS, type PlaceWeatherSummary } from '#lib/stores/weatherSnapshot.js';
 	import WeatherIcon from './WeatherIcon.svelte';
 	import {
 		initAdvancedMode,
@@ -162,19 +162,32 @@
 		// Re-read when the picker opens or new weather lands
 		void pickerOpen;
 		void $weatherState;
+		void $placeSummariesVersion;
 		return loadPlaceSummaries();
+	});
+	// Opening the list loads again the places whose weather is old
+	$effect(() => {
+		if (pickerOpen) void refreshStalePlaceSummaries();
 	});
 	let pickerNow = $derived.by(() => {
 		void pickerOpen;
 		void $weatherState;
+		void $placeSummariesVersion;
 		return Date.now();
 	});
 
 	function formatPlaceAge(timestamp: number, nowMs: number): string {
 		const ageMin = Math.floor(Math.max(0, nowMs - timestamp) / 60_000);
-		return ageMin === 0
-			? $_('place_weather_age_now')
-			: $_('place_weather_age_minutes', { values: { minutes: loc(String(ageMin)) } });
+		if (ageMin === 0) return $_('place_weather_age_now');
+		if (ageMin >= 60 && ageMin % 60 === 0) {
+			return $_('place_weather_age_whole_hours', { values: { hours: loc(String(ageMin / 60)) } });
+		}
+		if (ageMin >= 60) {
+			return $_('place_weather_age_hours', {
+				values: { hours: loc(String(Math.floor(ageMin / 60))), minutes: loc(String(ageMin % 60)) }
+			});
+		}
+		return $_('place_weather_age_minutes', { values: { minutes: loc(String(ageMin)) } });
 	}
 	// The favorite in the rename dialog: the one on screen (hold its name) or one in the list of places (its pencil)
 	let renamingId = $state<string | null>(null);

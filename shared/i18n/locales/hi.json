@@ -76,6 +76,8 @@
 	"updated_time": "अपडेट किया {time}",
 	"place_weather_age_now": "अभी",
 	"place_weather_age_minutes": "{minutes} मिनट पहले",
+	"place_weather_age_hours": "{hours} घंटे {minutes} मिनट पहले",
+	"place_weather_age_whole_hours": "{hours} घंटे पहले",
 	"feels_like": "अनुभव",
 	"no_precip": "वर्षा नहीं",
 	"precip_chance": "संभावना {value}",

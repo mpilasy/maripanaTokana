@@ -16,6 +16,12 @@ import javax.inject.Singleton
 
 const val PLACE_SUMMARY_MAX_AGE_MS = 4 * 3_600_000L
 
+/** The list of places loads again a place whose weather is this old or missing. */
+const val PLACE_SUMMARY_REFRESH_AGE_MS = 2 * 3_600_000L
+
+/** A place in the list of places: its cache key and its position. [name] and [subtext] are the ones to keep on a new load. */
+data class PlaceToRefresh(val key: String, val latitude: Double, val longitude: Double, val name: String?, val subtext: String?)
+
 /** Cached temperature and weather icon for one place in the saved-places list. */
 data class PlaceWeatherSummary(
     val temperature: Temperature,
@@ -79,6 +85,11 @@ class WeatherCache(private val dir: File) {
         }
         return summaries
     }
+
+    /** The places of [candidates] whose cached weather is at least [PLACE_SUMMARY_REFRESH_AGE_MS] old, or missing. */
+    @Synchronized
+    fun stalePlaces(candidates: List<PlaceToRefresh>, nowMs: Long = System.currentTimeMillis()): List<PlaceToRefresh> =
+        candidates.filter { p -> load(p.key)?.let { nowMs - it.timestamp >= PLACE_SUMMARY_REFRESH_AGE_MS } ?: true }
 
     /** Deletes the data of all locations, for example after a change of the weather model. */
     @Synchronized

@@ -76,6 +76,8 @@
 	"updated_time": "Actualizado: {time}",
 	"place_weather_age_now": "ahora",
 	"place_weather_age_minutes": "hace {minutes} min",
+	"place_weather_age_hours": "hace {hours} h {minutes} min",
+	"place_weather_age_whole_hours": "hace {hours} h",
 	"feels_like": "Sensación térmica",
 	"no_precip": "Sin precipitación",
 	"precip_chance": "Probabilidad {value}",

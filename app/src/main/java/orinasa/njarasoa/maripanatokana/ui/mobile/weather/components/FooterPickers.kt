@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
+import orinasa.njarasoa.maripanatokana.ui.common.components.rememberPopupLocale
 import orinasa.njarasoa.maripanatokana.ui.mobile.weather.ShowAllChevron
 import orinasa.njarasoa.maripanatokana.ui.mobile.weather.TouchTarget
 import androidx.compose.foundation.layout.Column
@@ -228,35 +229,38 @@ private fun PickerPopup(
     LaunchedEffect(currentTop) {
         if (currentTop > 0) scroll.scrollTo((currentTop - twoItems).coerceAtLeast(0))
     }
+    val popupLocale = rememberPopupLocale()
     Popup(
         popupPositionProvider = PickerPosition(alignEnd),
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) {
-        Surface(
-            color = Color(0xFF1A1565), // same as the favorites list
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Hairline),
-            shadowElevation = 8.dp,
-        ) {
-            Column(
-                Modifier
-                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.6f).dp)
-                    .width(IntrinsicSize.Max)
-                    .verticalScroll(scroll)
-                    .padding(vertical = 8.dp),
+        popupLocale.Provide {
+            Surface(
+                color = Color(0xFF1A1565), // same as the favorites list
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Hairline),
+                shadowElevation = 8.dp,
             ) {
-                for (i in 0 until count) {
-                    val current = i == currentIndex
-                    DropdownMenuItem(
-                        text = { label(i, current) },
-                        leadingIcon = leading?.let { { it(i) } },
-                        onClick = {
-                            onDismiss()
-                            if (!current) onSelect(i)
-                        },
-                        modifier = if (current) Modifier.onPlaced { currentTop = it.positionInParent().y.toInt() } else Modifier,
-                    )
+                Column(
+                    Modifier
+                        .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.6f).dp)
+                        .width(IntrinsicSize.Max)
+                        .verticalScroll(scroll)
+                        .padding(vertical = 8.dp),
+                ) {
+                    for (i in 0 until count) {
+                        val current = i == currentIndex
+                        DropdownMenuItem(
+                            text = { label(i, current) },
+                            leadingIcon = leading?.let { { it(i) } },
+                            onClick = {
+                                onDismiss()
+                                if (!current) onSelect(i)
+                            },
+                            modifier = if (current) Modifier.onPlaced { currentTop = it.positionInParent().y.toInt() } else Modifier,
+                        )
+                    }
                 }
             }
         }

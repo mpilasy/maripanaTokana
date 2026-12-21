@@ -53,6 +53,8 @@
     <string name="updated_time">Actualizado: %1$s</string>
     <string name="place_weather_age_now">ahora</string>
     <string name="place_weather_age_minutes">hace %1$s min</string>
+    <string name="place_weather_age_hours">hace %1$s h %2$s min</string>
+    <string name="place_weather_age_whole_hours">hace %1$s h</string>
     <string name="feels_like">Sensación térmica</string>
     <string name="no_precip">Sin precipitación</string>
     <string name="precip_chance">Probabilidad %1$s</string>

@@ -76,6 +76,8 @@
 	"updated_time": "Updated: {time}",
 	"place_weather_age_now": "just now",
 	"place_weather_age_minutes": "{minutes} min ago",
+	"place_weather_age_hours": "{hours}h{minutes}m ago",
+	"place_weather_age_whole_hours": "{hours}h ago",
 	"feels_like": "Feels Like",
 	"no_precip": "No precip",
 	"precip_chance": "{value} chance",

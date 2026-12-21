@@ -213,6 +213,10 @@ private fun PlaceRow(name: String, subtext: String?, active: Boolean, summary: P
                 val ageMin = (nowMs - freshSummary.timestamp).coerceAtLeast(0L) / 60_000L
                 val ageText = if (ageMin == 0L) {
                     stringResource(R.string.place_weather_age_now)
+                } else if (ageMin >= 60 && ageMin % 60 == 0L) {
+                    stringResource(R.string.place_weather_age_whole_hours, "${ageMin / 60}")
+                } else if (ageMin >= 60) {
+                    stringResource(R.string.place_weather_age_hours, "${ageMin / 60}", "${ageMin % 60}")
                 } else {
                     stringResource(R.string.place_weather_age_minutes, "$ageMin")
                 }

@@ -76,6 +76,8 @@
 	"updated_time": "تم التحديث: {time}",
 	"place_weather_age_now": "الآن",
 	"place_weather_age_minutes": "منذ {minutes} د",
+	"place_weather_age_hours": "منذ {hours}س {minutes}د",
+	"place_weather_age_whole_hours": "منذ {hours}س",
 	"feels_like": "الإحساس بالحرارة",
 	"no_precip": "لا هطول",
 	"precip_chance": "احتمال {value}",

@@ -76,6 +76,8 @@
 	"updated_time": "已更新: {time}",
 	"place_weather_age_now": "刚刚",
 	"place_weather_age_minutes": "{minutes} 分钟前",
+	"place_weather_age_hours": "{hours} 小时 {minutes} 分钟前",
+	"place_weather_age_whole_hours": "{hours} 小时前",
 	"feels_like": "体感温度",
 	"no_precip": "无降水",
 	"precip_chance": "概率 {value}",

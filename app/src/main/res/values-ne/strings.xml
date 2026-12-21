@@ -53,6 +53,8 @@
     <string name="updated_time">अद्यावधिक: %1$s</string>
     <string name="place_weather_age_now">अहिले</string>
     <string name="place_weather_age_minutes">%1$s मिनेट अघि</string>
+    <string name="place_weather_age_hours">%1$s घण्टा %2$s मिनेट अघि</string>
+    <string name="place_weather_age_whole_hours">%1$s घण्टा अघि</string>
     <string name="feels_like">अनुभूत तापक्रम</string>
     <string name="no_precip">वर्षा छैन</string>
     <string name="precip_chance">सम्भावना %1$s</string>

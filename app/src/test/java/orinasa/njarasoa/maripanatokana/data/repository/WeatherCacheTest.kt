@@ -103,4 +103,15 @@ class WeatherCacheTest {
         assertEquals(3, gps.weatherCode)
         assertEquals(false, gps.isNight)
     }
+
+    @Test
+    fun stalePlacesKeepsPlacesTwoHoursOldOrMissing() {
+        val cache = WeatherCache(tmp.newFolder("g"))
+        val now = 2_000_000_000_000L
+        cache.save("fresh", data("Fresh").copy(timestamp = now - PLACE_SUMMARY_REFRESH_AGE_MS + 1_000L))
+        cache.save("old", data("Old").copy(timestamp = now - PLACE_SUMMARY_REFRESH_AGE_MS))
+        val places = listOf("fresh", "old", "missing").map { PlaceToRefresh(it, 1.0, 2.0, it, null) }
+
+        assertEquals(listOf("old", "missing"), cache.stalePlaces(places, nowMs = now).map { it.key })
+    }
 }

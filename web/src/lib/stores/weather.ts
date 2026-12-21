@@ -4,7 +4,7 @@
 import { writable, get } from 'svelte/store';
 import type { WeatherData } from '#lib/domain/weatherData.js';
 import { classifyError, HttpError } from '#lib/api/http.js';
-import { saveSnapshot, loadSnapshot } from '#lib/stores/weatherSnapshot.js';
+import { saveSnapshot, loadSnapshot, savePlaceSummary, loadPlaceSummaries, PLACE_SUMMARY_REFRESH_AGE_MS } from '#lib/stores/weatherSnapshot.js';
 import { fetchWeather } from '#lib/api/openMeteo.js';
 import { fetchPirateWeather } from '#lib/api/pirateWeather.js';
 import { fetchAllAlerts, type AlertSettings } from '#lib/api/externalAlerts.js';
@@ -433,5 +433,39 @@ export function refreshIfStale() {
 	const current = get(weatherState);
 	if (current.kind === 'success' && Date.now() - current.data.timestamp > STALE_MS) {
 		doFetchWeather();
+	}
+}
+
+let refreshingPlaces = false;
+
+/**
+ * Loads again the weather of the places in the list (the saved places and the device place) whose summary
+ * is 2 hours old or missing. The place on screen loads itself. A failure leaves the old summary.
+ */
+export async function refreshStalePlaceSummaries() {
+	if (refreshingPlaces) return;
+	refreshingPlaces = true;
+	try {
+		const shownKey = currentSnapshotKey();
+		const targets: { key: string; lat: number; lon: number; name?: string; subtext?: string }[] = get(savedLocations).map((l) => (
+			{ key: l.id, lat: l.latitude, lon: l.longitude, name: displayName(l), subtext: l.subtext }
+		));
+		const device = getCachedLocation();
+		if (device) targets.push({ key: 'gps', lat: device.lat, lon: device.lon, name: device.name, subtext: device.subtext });
+		const now = Date.now();
+		const known = loadPlaceSummaries(now);
+		for (const t of targets) {
+			if (t.key === shownKey) continue;
+			const summary = known[t.key];
+			if (summary && now - summary.timestamp < PLACE_SUMMARY_REFRESH_AGE_MS) continue;
+			try {
+				const data = await fetchAtLocation(t.lat, t.lon, t.name, t.subtext, undefined, null);
+				if (!data.staleFromCache) savePlaceSummary(t.key, data);
+			} catch {
+				// the place keeps its old summary
+			}
+		}
+	} finally {
+		refreshingPlaces = false;
 	}
 }

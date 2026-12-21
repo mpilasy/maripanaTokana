@@ -5,6 +5,7 @@ package orinasa.njarasoa.maripanatokana.ui.mobile.weather
 
 import androidx.compose.foundation.layout.PaddingValues
 import orinasa.njarasoa.maripanatokana.ui.mobile.weather.chart.ChartViewMode
+import orinasa.njarasoa.maripanatokana.ui.common.components.rememberPopupLocale
 import orinasa.njarasoa.maripanatokana.ui.mobile.weather.components.FontPicker
 import orinasa.njarasoa.maripanatokana.ui.mobile.weather.components.LanguageFlagButton
 import android.content.Intent
@@ -312,6 +313,7 @@ internal fun WeatherContent(
     onSelectLanguage: (Int) -> Unit,
     onRefresh: () -> Unit,
     onLocationLongClicked: (() -> Unit)? = null, // set for a favorite: opens its rename dialog
+    onPlaceListOpened: () -> Unit = {}, // the list of places opened: loads again the places whose weather is old
     onRenameLocation: ((Int) -> Unit)? = null, // opens the rename dialog of the favorite at this index of locationNames
     onManageLocationsClicked: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -615,6 +617,8 @@ internal fun WeatherContent(
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         modifier = Modifier.size(24.dp),
                     )
+                    val popupLocale = rememberPopupLocale()
+                    LaunchedEffect(pickerOpen) { if (pickerOpen) onPlaceListOpened() }
                     DropdownMenu(
                         expanded = pickerOpen,
                         onDismissRequest = { pickerOpen = false },
@@ -622,89 +626,95 @@ internal fun WeatherContent(
                         shape = RoundedCornerShape(16.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Hairline),
                     ) {
-                        // A search preview isn't in the list, so nothing is marked as current then
-                        val currentIndex = if (hasLocationOverride) -1 else locationIndex
-                        // The distances from the place on screen: the current location first, then the favorites nearest first
-                        val distancesKm = locationCoordinates.map { c -> c?.let { greatCircleKm(displayLat, displayLon, it.first, it.second) } }
-                        val order = listOf(0) + (1 until locationNames.size).sortedBy { distancesKm.getOrNull(it) ?: Double.MAX_VALUE }
-                        order.forEach { i ->
-                            val name = locationNames[i]
-                            DropdownMenuItem(
-                                text = {
-                                    // The distance in parentheses, in the main unit then the other; none for the place on screen
-                                    val distance = distancesKm.getOrNull(i)?.takeIf { i != currentIndex }?.let { km ->
-                                        val kmText = "${km.roundToInt()} km"
-                                        val miText = "${(km / 1.609344).roundToInt()} mi"
-                                        localizeDigits(if (metricPrimary) "$kmText · $miText" else "$miText · $kmText")
-                                    }
-                                    val nowMs = System.currentTimeMillis()
-                                    val summary = locationSummaries.getOrNull(i)?.takeIf { nowMs - it.timestamp < PLACE_SUMMARY_MAX_AGE_MS }
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            text = (name ?: stringResource(R.string.current_location)) + (distance?.let { " ($it)" } ?: ""),
-                                            fontFamily = bodyFont,
-                                            fontWeight = if (i == currentIndex) FontWeight.Bold else FontWeight.Normal,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (i == currentIndex) 1f else 0.85f),
-                                        )
-                                        if (summary != null) {
-                                            val (tempP, tempS) = summary.temperature.displayDual(metricPrimary)
-                                            val ageMin = (nowMs - summary.timestamp).coerceAtLeast(0L) / 60_000L
-                                            val ageText = if (ageMin == 0L) {
-                                                stringResource(R.string.place_weather_age_now)
-                                            } else {
-                                                stringResource(R.string.place_weather_age_minutes, localizeDigits("$ageMin"))
-                                            }
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            ) {
-                                                WeatherIcon(summary.weatherCode, night = summary.isNight, size = 18.dp)
-                                                Text(
-                                                    text = localizeDigits("$tempP · $tempS"),
-                                                    fontSize = 12.sp,
-                                                    fontFamily = bodyFont,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                                                    style = TextStyle(textDirection = TextDirection.Ltr),
-                                                )
-                                                Text(
-                                                    text = "· $ageText",
-                                                    fontSize = 12.sp,
-                                                    fontFamily = bodyFont,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                                )
-                                            }
+                    popupLocale.Provide {
+                            // A search preview isn't in the list, so nothing is marked as current then
+                            val currentIndex = if (hasLocationOverride) -1 else locationIndex
+                            // The distances from the place on screen: the current location first, then the favorites nearest first
+                            val distancesKm = locationCoordinates.map { c -> c?.let { greatCircleKm(displayLat, displayLon, it.first, it.second) } }
+                            val order = listOf(0) + (1 until locationNames.size).sortedBy { distancesKm.getOrNull(it) ?: Double.MAX_VALUE }
+                            order.forEach { i ->
+                                val name = locationNames[i]
+                                DropdownMenuItem(
+                                    text = {
+                                        // The distance in parentheses, in the main unit then the other; none for the place on screen
+                                        val distance = distancesKm.getOrNull(i)?.takeIf { i != currentIndex }?.let { km ->
+                                            val kmText = "${km.roundToInt()} km"
+                                            val miText = "${(km / 1.609344).roundToInt()} mi"
+                                            localizeDigits(if (metricPrimary) "$kmText · $miText" else "$miText · $kmText")
                                         }
-                                    }
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = if (name == null) Icons.Default.LocationOn else Icons.Default.Favorite,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                // A favorite's name can change: the same dialog as holding the name on screen
-                                trailingIcon = if (name != null && onRenameLocation != null) {
-                                    {
-                                        IconButton(onClick = {
-                                            pickerOpen = false
-                                            onRenameLocation(i)
-                                        }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Edit,
-                                                contentDescription = stringResource(R.string.rename_title),
-                                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                                modifier = Modifier.size(18.dp),
+                                        val nowMs = System.currentTimeMillis()
+                                        val summary = locationSummaries.getOrNull(i)?.takeIf { nowMs - it.timestamp < PLACE_SUMMARY_MAX_AGE_MS }
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = (name ?: stringResource(R.string.current_location)) + (distance?.let { " ($it)" } ?: ""),
+                                                fontFamily = bodyFont,
+                                                fontWeight = if (i == currentIndex) FontWeight.Bold else FontWeight.Normal,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (i == currentIndex) 1f else 0.85f),
                                             )
+                                            if (summary != null) {
+                                                val (tempP, tempS) = summary.temperature.displayDual(metricPrimary)
+                                                val ageMin = (nowMs - summary.timestamp).coerceAtLeast(0L) / 60_000L
+                                                val ageText = if (ageMin == 0L) {
+                                                    stringResource(R.string.place_weather_age_now)
+                                                } else if (ageMin >= 60 && ageMin % 60 == 0L) {
+                                                    stringResource(R.string.place_weather_age_whole_hours, localizeDigits("${ageMin / 60}"))
+                                                } else if (ageMin >= 60) {
+                                                    stringResource(R.string.place_weather_age_hours, localizeDigits("${ageMin / 60}"), localizeDigits("${ageMin % 60}"))
+                                                } else {
+                                                    stringResource(R.string.place_weather_age_minutes, localizeDigits("$ageMin"))
+                                                }
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                ) {
+                                                    WeatherIcon(summary.weatherCode, night = summary.isNight, size = 18.dp)
+                                                    Text(
+                                                        text = localizeDigits("$tempP · $tempS"),
+                                                        fontSize = 12.sp,
+                                                        fontFamily = bodyFont,
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                                        style = TextStyle(textDirection = TextDirection.Ltr),
+                                                    )
+                                                    Text(
+                                                        text = "· $ageText",
+                                                        fontSize = 12.sp,
+                                                        fontFamily = bodyFont,
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                                    )
+                                                }
+                                            }
                                         }
-                                    }
-                                } else null,
-                                onClick = {
-                                    pickerOpen = false
-                                    onSelectLocation(i)
-                                },
-                            )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (name == null) Icons.Default.LocationOn else Icons.Default.Favorite,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    // A favorite's name can change: the same dialog as holding the name on screen
+                                    trailingIcon = if (name != null && onRenameLocation != null) {
+                                        {
+                                            IconButton(onClick = {
+                                                pickerOpen = false
+                                                onRenameLocation(i)
+                                            }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Edit,
+                                                    contentDescription = stringResource(R.string.rename_title),
+                                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
+                                    } else null,
+                                    onClick = {
+                                        pickerOpen = false
+                                        onSelectLocation(i)
+                                    },
+                                )
+                            }
                         }
                     }
                 }

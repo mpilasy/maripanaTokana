@@ -77,6 +77,7 @@ import orinasa.njarasoa.maripanatokana.domain.model.SavedLocation
 import orinasa.njarasoa.maripanatokana.R
 import orinasa.njarasoa.maripanatokana.data.remote.wmoDescriptionRes
 import orinasa.njarasoa.maripanatokana.data.repository.PlaceWeatherSummary
+import orinasa.njarasoa.maripanatokana.data.repository.PlaceToRefresh
 import orinasa.njarasoa.maripanatokana.data.repository.WeatherCache
 import orinasa.njarasoa.maripanatokana.domain.model.WeatherData
 import orinasa.njarasoa.maripanatokana.domain.model.isDaytime
@@ -196,6 +197,20 @@ private fun TvRoot(
         if (showPlaces) {
             val keys = listOf("gps") + saved.map { it.id }
             placeSummaries = withContext(Dispatchers.IO) { weatherCache.loadSummaries(keys) }
+            // The places whose weather is old load again; the place on screen loads itself
+            val gps = withContext(Dispatchers.IO) { weatherCache.load("gps") }
+            val deviceCoordinates = gps?.latitude?.let { lat -> gps.longitude?.let { lon -> lat to lon } }
+            val candidates = listOfNotNull(
+                deviceCoordinates?.let { PlaceToRefresh("gps", it.first, it.second, gps.locationName, gps.locationSubtext) },
+            ) + saved.map { PlaceToRefresh(it.id, it.latitude, it.longitude, it.displayName, it.subtext) }
+            val stale = withContext(Dispatchers.IO) { weatherCache.stalePlaces(candidates.filter { it.key != (activeId ?: "gps") }) }
+            for (place in stale) {
+                repository.getWeather(place.latitude, place.longitude).onSuccess { data ->
+                    val named = data.copy(locationName = place.name ?: data.locationName, locationSubtext = data.locationSubtext ?: place.subtext)
+                    withContext(Dispatchers.IO) { weatherCache.save(place.key, named) }
+                    placeSummaries = withContext(Dispatchers.IO) { weatherCache.loadSummaries(keys) }
+                }
+            }
         }
     }
 
