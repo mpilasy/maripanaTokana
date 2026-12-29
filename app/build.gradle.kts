@@ -28,7 +28,7 @@ android {
         applicationId = "orinasa.njarasoa.maripanatokana"
         minSdk = 24
         targetSdk = 36
-        versionCode = 201
+        versionCode = 202
         versionName = "2026.12.29.02"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
