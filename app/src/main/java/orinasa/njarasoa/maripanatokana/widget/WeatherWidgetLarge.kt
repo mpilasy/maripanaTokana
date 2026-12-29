@@ -122,20 +122,23 @@ private fun WeatherWidgetLargeContent(data: WeatherData, metricPrimary: Boolean)
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = GlanceModifier.clickable(actionRunCallback<RefreshActionCallback>())
+                    modifier = GlanceModifier
+                        .clickable(actionRunCallback<RefreshActionCallback>())
+                        // A wider area to tap: the padding is part of it. No vertical padding, so nothing else moves
+                        .padding(start = 12.dp, end = 4.dp)
                 ) {
                     Text(
                         text = refreshTime,
                         style = TextStyle(
                             color = WidgetColorProviders.onSurfaceVariant,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                         ),
                     )
                     Spacer(modifier = GlanceModifier.width(4.dp))
                     Image(
                         provider = widgetImage(context, R.drawable.ic_refresh),
                         contentDescription = context.getString(R.string.cd_refresh),
-                        modifier = GlanceModifier.size(12.dp),
+                        modifier = GlanceModifier.size(18.dp),
                         colorFilter = androidx.glance.ColorFilter.tint(WidgetColorProviders.onSurfaceVariant)
                     )
                 }
