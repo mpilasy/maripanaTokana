@@ -292,6 +292,24 @@ internal enum class ForecastDisplayMode {
     WindChill,
 }
 
+/**
+ * The tab of a forecast card, kept in the settings file, so that the card opens on the tab that was last used.
+ * [key] tells the hourly card from the daily card. The web has the same in preferences.ts.
+ */
+@Composable
+internal fun rememberSavedForecastMode(key: String): MutableState<ForecastDisplayMode> {
+    val prefs = LocalContext.current.getSharedPreferences("widget_prefs", android.content.Context.MODE_PRIVATE)
+    val state = remember(key) {
+        mutableStateOf(
+            prefs.getString(key, null)
+                ?.let { runCatching { ForecastDisplayMode.valueOf(it) }.getOrNull() }
+                ?: ForecastDisplayMode.Temperature
+        )
+    }
+    LaunchedEffect(state.value) { prefs.edit().putString(key, state.value.name).apply() }
+    return state
+}
+
 internal val LocalScale = staticCompositionLocalOf { 1f }
 internal fun Float.s(scale: Float) = (this * scale).sp
 internal fun Int.sd(scale: Float) = (this * scale).dp
@@ -1039,7 +1057,7 @@ internal fun WeatherContent(
                 }
             }
             if (data.hourlyForecast.isNotEmpty()) add {
-                val hourlyMode = remember { mutableStateOf(ForecastDisplayMode.Temperature) }
+                val hourlyMode = rememberSavedForecastMode("forecast_tab_hourly")
                 SectionCard(stringResource(R.string.section_hourly_forecast), headerGraphicsLayer, shareCopy = true,
                     action = { ChartViewButton { onOpenChartView(ChartViewMode.HOURLY) } }) {
                     if (showNowcast) {
@@ -1064,7 +1082,7 @@ internal fun WeatherContent(
                 }
             }
             if (data.dailyForecast.isNotEmpty()) add {
-                val dailyMode = remember { mutableStateOf(ForecastDisplayMode.Temperature) }
+                val dailyMode = rememberSavedForecastMode("forecast_tab_daily")
                 SectionCard(stringResource(R.string.section_this_week), headerGraphicsLayer, shareCopy = true,
                     action = { ChartViewButton { onOpenChartView(ChartViewMode.DAILY) } }) {
                     ForecastChangesBlock(data.forecastChanges, metricPrimary, localizeDigits)
@@ -1975,7 +1993,7 @@ internal fun HourlyForecastRow(
     val bodyFont = LocalBodyFont.current
     val fontFeatures = LocalBodyFontFeatures.current
     val scale = LocalScale.current
-    var displayMode by modeState
+    var chosenMode by modeState
     // In the share image: the items wrap in rows, no scroll
     val wide = LocalShareCopy.current
     val isRemote = isRemoteTimezone(utcOffsetSeconds)
@@ -1991,6 +2009,13 @@ internal fun HourlyForecastRow(
     // Each hour's heat index and wind chill; each tab shows only when one hour has it
     val heatByItem = remember(forecasts) { forecasts.map { ThermalIndices.heatIndex(it.temperature, it.humidity) } }
     val chillByItem = remember(forecasts) { forecasts.map { ThermalIndices.windChill(it.temperature, it.windSpeed) } }
+    // A tab kept from another place may be missing here: show Temperature, and keep the choice
+    val displayMode = when {
+        chosenMode == ForecastDisplayMode.HeatIndex && heatByItem.none { it != null } -> ForecastDisplayMode.Temperature
+        chosenMode == ForecastDisplayMode.WindChill && chillByItem.none { it != null } -> ForecastDisplayMode.Temperature
+        chosenMode == ForecastDisplayMode.AirQuality && hourlyAirQuality.isEmpty() -> ForecastDisplayMode.Temperature
+        else -> chosenMode
+    }
     // For the charts: the night hours, with the rule of the chart view, and the first hour of each new day at the place
     val nightByItem = remember(forecasts, dailySunrise, dailySunset) { chartDaylight(forecasts.map { it.time }, dailySunrise, dailySunset) }
     val midnights = remember(forecasts, utcOffsetSeconds) { chartMidnights(forecasts.map { it.time }, utcOffsetSeconds) }
@@ -2009,7 +2034,7 @@ internal fun HourlyForecastRow(
                 if (hourlyAirQuality.isNotEmpty()) ForecastDisplayMode.AirQuality to stringResource(R.string.detail_air_quality) else null,
             ),
             selected = displayMode,
-            onSelect = { displayMode = it },
+            onSelect = { chosenMode = it },
         )
         val uvLabels = stringArrayResource(R.array.uv_labels)
         // Each hour's air quality, matched by time; null when missing
@@ -2212,7 +2237,7 @@ internal fun DailyForecastList(
     val bodyFont = LocalBodyFont.current
     val fontFeatures = LocalBodyFontFeatures.current
     val scale = LocalScale.current
-    var displayMode by modeState
+    var chosenMode by modeState
     // In the share image: the items wrap in rows, no scroll
     val wide = LocalShareCopy.current
 
@@ -2245,6 +2270,13 @@ internal fun DailyForecastList(
     // Each day's heat index and wind chill; each tab shows only when one day has it
     val heatByItem = remember(forecasts) { forecasts.map { ThermalIndices.heatIndex(it) } }
     val chillByItem = remember(forecasts) { forecasts.map { ThermalIndices.windChill(it) } }
+    // A tab kept from another place may be missing here: show Temperature, and keep the choice
+    val displayMode = when {
+        chosenMode == ForecastDisplayMode.HeatIndex && heatByItem.none { it != null } -> ForecastDisplayMode.Temperature
+        chosenMode == ForecastDisplayMode.WindChill && chillByItem.none { it != null } -> ForecastDisplayMode.Temperature
+        chosenMode == ForecastDisplayMode.AirQuality && hourlyAirQuality.isEmpty() -> ForecastDisplayMode.Temperature
+        else -> chosenMode
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         ForecastTabs(
@@ -2260,7 +2292,7 @@ internal fun DailyForecastList(
                 if (hourlyAirQuality.isNotEmpty()) ForecastDisplayMode.AirQuality to stringResource(R.string.detail_air_quality) else null,
             ),
             selected = displayMode,
-            onSelect = { displayMode = it },
+            onSelect = { chosenMode = it },
         )
         val cards: @Composable () -> Unit = {
         forecasts.forEach { item ->

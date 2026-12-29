@@ -27,7 +27,7 @@
 	import HelpScreen from './HelpScreen.svelte';
 	import ChartView from './ChartView.svelte';
 	import type { ChartViewMode } from '#lib/utils/chartView.js';
-	import { metricPrimary, fontIndex, localeIndex, weatherSource, weatherApiKey, weatherModel, toggleUnits, cycleFont, cycleLanguage } from '#lib/stores/preferences.js';
+	import { metricPrimary, hourlyForecastTab, dailyForecastTab, fontIndex, localeIndex, weatherSource, weatherApiKey, weatherModel, toggleUnits, cycleFont, cycleLanguage } from '#lib/stores/preferences.js';
 	import { SUPPORTED_LOCALES, localizeDigits } from '#lib/i18n/index.js';
 	import { fontPairings } from '#lib/fonts.js';
 	import { formatShortDate, formatTime, formatLocationCurrentTime, isRemoteTimezone, isToday } from '#lib/utils/date.js';
@@ -373,9 +373,6 @@
 		return captureAndShare(headerEl, el);
 	}
 
-	// The selected forecast tabs, kept here so the share images show the same tabs
-	let hourlyMode = $state('Temperature');
-	let dailyMode = $state('Temperature');
 
 	onMount(() => {
 		doFetchWeather();
@@ -691,7 +688,7 @@
 									onToggleUnits={toggleUnits}
 									utcOffsetSeconds={data.utcOffsetSeconds}
 									shareCopy
-									bind:displayMode={hourlyMode}
+									bind:displayMode={$hourlyForecastTab}
 									airQuality={data.hourlyAirQuality && data.hourlyAirQuality.length > 0 && data.airQuality
 										? { forecasts: data.hourlyAirQuality, primaryStandard: data.airQuality.primaryStandard }
 										: null}
@@ -710,7 +707,7 @@
 								{loc}
 								onToggleUnits={toggleUnits}
 								utcOffsetSeconds={data.utcOffsetSeconds}
-								bind:displayMode={hourlyMode}
+								bind:displayMode={$hourlyForecastTab}
 								airQuality={data.hourlyAirQuality && data.hourlyAirQuality.length > 0 && data.airQuality
 									? { forecasts: data.hourlyAirQuality, primaryStandard: data.airQuality.primaryStandard }
 									: null}
@@ -731,7 +728,7 @@
 									onToggleUnits={toggleUnits}
 									utcOffsetSeconds={data.utcOffsetSeconds}
 									shareCopy
-									bind:displayMode={dailyMode}
+									bind:displayMode={$dailyForecastTab}
 									normals={data.normals}
 									changes={data.forecastChanges}
 									airQuality={data.hourlyAirQuality && data.hourlyAirQuality.length > 0 && data.airQuality
@@ -746,7 +743,7 @@
 								{loc}
 								onToggleUnits={toggleUnits}
 								utcOffsetSeconds={data.utcOffsetSeconds}
-								bind:displayMode={dailyMode}
+								bind:displayMode={$dailyForecastTab}
 								normals={data.normals}
 								changes={data.forecastChanges}
 								airQuality={data.hourlyAirQuality && data.hourlyAirQuality.length > 0 && data.airQuality

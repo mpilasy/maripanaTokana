@@ -46,7 +46,7 @@
 		displayMode?: string;
 	}
 
-	let { forecasts, metricPrimary, dailySunrise, dailySunset, loc, onToggleUnits, utcOffsetSeconds, airQuality = null, shareCopy = false, displayMode = $bindable('Temperature') }: Props = $props();
+	let { forecasts, metricPrimary, dailySunrise, dailySunset, loc, onToggleUnits, utcOffsetSeconds, airQuality = null, shareCopy = false, displayMode: chosenMode = $bindable('Temperature') }: Props = $props();
 	let localeTag = $derived(SUPPORTED_LOCALES[$localeIndex].tag);
 
 	let scrollEl = $state<HTMLElement | null>(null);
@@ -73,6 +73,9 @@
 		{ id: 'Uv', label: $_('detail_uv_index') },
 		...(airQuality ? [{ id: 'AirQuality', label: $_('detail_air_quality') }] : []),
 	]);
+	// A tab kept from another place may be missing here: show Temperature, and keep the choice
+	let displayMode = $derived(tabs.some((t) => t.id === chosenMode) ? chosenMode : 'Temperature');
+
 
 	const AQI_TIERS: AqiTier[] = ['good', 'moderate', 'unhealthy', 'very_unhealthy', 'hazardous'];
 	const UV_TIERS: UvTier[] = ['low', 'moderate', 'high', 'veryHigh', 'extreme'];
@@ -200,7 +203,7 @@
 </script>
 
 <div class="hourly-wrapper" class:share={shareCopy} style:width={shareCopy ? `${gridWidth}px` : undefined} bind:clientWidth={containerWidth}>
-	<ForecastTabs tabs={shareCopy ? tabs.filter((t) => t.id === displayMode) : tabs} selected={displayMode} onSelect={(id) => (displayMode = id)} />
+	<ForecastTabs tabs={shareCopy ? tabs.filter((t) => t.id === displayMode) : tabs} selected={displayMode} onSelect={(id) => (chosenMode = id)} />
 	<div class="cards-scroll" bind:this={scrollEl} use:dragScroll onscroll={(e) => { scrollLeft = e.currentTarget.scrollLeft; }}>
 	<div class="cards-row" style:grid-template-columns={shareCopy ? `repeat(${perLine}, 104px)` : undefined}>
 		{#each forecasts as item, i}

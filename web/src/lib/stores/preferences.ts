@@ -34,6 +34,9 @@ export const clockFormat = persistedWritable<ClockFormat>('clock_format', 'syste
 clockFormat.subscribe((value) => {
 	setClockFormat(value);
 });
+/** The tab of the hourly and of the 10-day forecast card, kept apart, so that each card opens on the tab last used. */
+export const hourlyForecastTab = persistedWritable<string>('forecast_tab_hourly', 'Temperature');
+export const dailyForecastTab = persistedWritable<string>('forecast_tab_daily', 'Temperature');
 export const fontIndex = persistedWritable<number>('font_index', 0);
 /** The index in SUPPORTED_LOCALES of the first of `languages` (BCP 47 tags) that the app has, else English. */
 export function browserLocaleIndex(languages: readonly string[]): number {
