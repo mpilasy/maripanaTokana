@@ -8,7 +8,7 @@ Versions with no change that users can see are not listed. There is no 1.4.2: th
 
 ## [Unreleased]
 
-## [2026.12.29.01] - 2026-12-29
+## [2026.12.29.02] - 2026-12-29
 
 - Phone and web: the Hourly Forecast card and the 10-Day card each remember the tab that you used last, for example Precipitation, and open on it the next time. The two cards keep their tabs apart.
 - Phone: the refresh button on the 4x1 and 4x2 widgets is bigger, and so is its time text. The tap area is wider.
