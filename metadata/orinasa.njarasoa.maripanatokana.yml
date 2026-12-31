@@ -39,9 +39,9 @@ Binaries:
   https://github.com/mpilasy/maripanaTokana/releases/download/v%v/maripanaTokana-v%v.apk
 
 Builds:
-  - versionName: 2026.12.29.02
-    versionCode: 202
-    commit: 3b2cc2523ceeab28ca3b9d35d2d8102f13a4b177
+  - versionName: 2026.12.31.01
+    versionCode: 203
+    commit: f353420b3c7362a3e3f848ab6abb4ee8a9bd704f
     subdir: app
     gradle:
       - fdroid
@@ -50,5 +50,5 @@ AllowedAPKSigningKeys: 93270696531c2486d39b6d009a5f948eb0f7f6309b4dc4b46eeb53896
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 2026.12.29.02
-CurrentVersionCode: 202
+CurrentVersion: 2026.12.31.01
+CurrentVersionCode: 203
