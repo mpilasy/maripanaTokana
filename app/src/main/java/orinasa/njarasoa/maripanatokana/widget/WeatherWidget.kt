@@ -105,6 +105,8 @@ private fun WeatherWidgetContent(data: WeatherData, metricPrimary: Boolean) {
             baseContext.createConfigurationContext(config)
         }
     // 24-hour or 12-hour as the device; the AM/PM marker in the app language
+    // The refresh time is in the phone's time zone now. A long-lived process can keep the zone of an earlier place
+    java.util.TimeZone.setDefault(null)
     val timeFormat = remember(context) { clockFormat(clockPattern(uses24HourClock(context)), context.resources.configuration.locales[0]) }
     val refreshTime = timeFormat.format(Date(data.timestamp))
     val (tempPrimary, tempSecondary) = data.temperature.displayDual(metricPrimary)
