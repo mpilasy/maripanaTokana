@@ -8,6 +8,10 @@ Versions with no change that users can see are not listed. There is no 1.4.2: th
 
 ## [Unreleased]
 
+## [2026.12.31.01] - 2026-12-31
+
+- Phone: the refresh time on the widgets now shows in the phone's current time zone. After a trip, it could show the time of the earlier place.
+
 ## [2026.12.29.02] - 2026-12-29
 
 - Phone and web: the Hourly Forecast card and the 10-Day card each remember the tab that you used last, for example Precipitation, and open on it the next time. The two cards keep their tabs apart.
