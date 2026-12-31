@@ -1,7 +1,7 @@
 {
 	"name": "maripanatokana-web",
 	"private": true,
-	"version": "2026.12.29.02",
+	"version": "2026.12.31.01",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
